@@ -1,11 +1,11 @@
 # 안심이 개발 문서
 
-2026-11-24 기준. 새 작업을 시작할 때 현재 동작, 관련 코드, 검증 기록을 이 문서에서 확인한다. 프론트 기능 변경 기준은 `develop`의 [`29232c9`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/29232c90cbb7df03def229017cadddc0a6784d0e)이며, 백엔드 일반 도보 안내와 기존 요청 호환 처리는 [`2aa1f85`](https://github.com/shinhan-ansimi/ansimi-backend/commit/2aa1f853b2012124e86f3938894c2eb3c85144c9)까지 반영됐다.
+2026-12-02 기준. 새 작업을 시작할 때 현재 동작, 관련 코드, 검증 기록을 이 문서에서 확인한다. 2026-11-24 연동 기록의 기준 커밋은 프론트 [`29232c9`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/29232c90cbb7df03def229017cadddc0a6784d0e)와 백엔드 [`2aa1f85`](https://github.com/shinhan-ansimi/ansimi-backend/commit/2aa1f853b2012124e86f3938894c2eb3c85144c9)다.
 
 ## 현재 사용자 흐름
 
 1. **출발지·도착지 설정**. 주소 또는 장소를 검색하거나 지도를 움직여 중앙 핀으로 선택한다. 주소·장소 검색은 먼저 온 결과부터 표시하고 정확히 일치하는 결과를 우선한다. 검색 결과를 선택하면 장소명과 주소를 바로 확인해 확정할 수 있다. 핀을 옮기면 새 주소를 조회한다. 현재 위치를 출발지로 사용할 수 있고, 확정 위치에는 색이 다른 ‘출발’·‘도착’ 라벨이 표시된다. [메인 화면](../src/pages/MainPage.tsx) · [주소·장소 검색](../src/hooks/useLocationSearch.ts) · [카카오맵](../src/components/KaKaoMap.tsx)
-2. **경로 찾기**. 양쪽 위치를 확정하면 추천 경로를 요청한다. 두 위치가 강남구 시범 권역 안이면 평가된 구간에 위험도 색을 적용한다. 어느 한쪽이 권역 밖이면 일반 도보 경로를 회색으로 표시하고 ‘위험도 평가 데이터 없음’을 안내한다. 전체 도보 경로는 회색 선으로 깔고 평가된 구간만 위험도 색으로 덧그린다. 지도 아래에는 경로 요약과 ‘귀가 시작’을 주변 시설보다 먼저 배치한다. [응답 처리](../src/lib/routes.ts) · [백엔드 경로 서비스](https://github.com/shinhan-ansimi/ansimi-backend/blob/develop/src/main/java/com/ansimi/route/RouteService.java)
+2. **경로 찾기**. 시범 서비스 권역은 서울시 전체다. 양쪽 위치를 확정하면 추천 경로를 요청한다. 전체 도보 경로는 회색 선으로 그리고, 응답에서 평가된 구간에 위험도 색을 덧그린다. 평가 구간이 없는 응답은 일반 도보 경로로 표시하고 ‘위험도 평가 데이터 없음’을 안내한다. 지도 아래에는 경로 요약과 ‘귀가 시작’을 주변 시설보다 먼저 배치한다. [응답 처리](../src/lib/routes.ts) · [백엔드 경로 서비스](https://github.com/shinhan-ansimi/ansimi-backend/blob/develop/src/main/java/com/ansimi/route/RouteService.java)
 3. **경로 주변 시설**. 카카오 장소 검색에서 편의점(`CS2`), 병원(`HP8`), 약국(`PM9`)을 찾는다. 전체 도보 경로를 우선 사용하고, 전체 경로가 없으면 평가 구간을 기준으로 계산한다. 경로 선까지의 최단 거리가 100m 이내인 시설만 남기고 장소 ID로 중복을 제거한다. 지도와 목록에는 같은 아이콘·유형 필터를 적용하며, 각 유형 안에서 경로에 가까운 순으로 정렬한다. 이 거리는 경로 선까지의 거리다. [시설 조회](../src/lib/facilities.ts) · [조회 상태](../src/hooks/useRouteFacilities.ts) · [시설 아이콘](../src/assets/icons/route-facilities/)
 4. **시설 상세**. 시설 카드는 화면에 맞춰 260~360px 높이로 유지한다. 목록에서 선택하면 같은 카드에서 상세를 열고, 목록으로 돌아가면 필터와 스크롤 위치가 복원된다. 지도 마커를 누르면 시설 이름·종류·주소·경로까지의 거리를 담은 상세 창이 바로 열리고 포커스가 이동한다. 경로가 바뀌면 이전 시설 검색 결과를 폐기한다. [시설 카드와 마커](../src/components/FacilityDetails.tsx)
 5. **귀가 안내**. 위치 권한이 허용되면 GPS로 현재 구간과 다음 안내 지점까지의 거리를 계산한다. 다음 행동은 지도 위에 표시한다. 위치 정확도가 낮거나 갱신이 끊기면 판단을 보류한다. 연속된 위치 갱신에서 이탈을 감지하면 현재 위치를 출발지로 재탐색하고, 도착하거나 안내를 종료하면 위치 추적과 진행 중 요청을 해제한다. [귀가 안내 화면](../src/components/HomeGuide.tsx) · [위치 감시](../src/hooks/useCurrentPosition.ts) · [구간 계산](../src/lib/navigation.ts)
@@ -16,7 +16,7 @@
 ## 프론트와 백엔드 연결
 
 - 공개 화면은 [Vercel](https://ansimi-frontend.vercel.app/), 백엔드는 [Railway Swagger](https://ansimi-backend-production.up.railway.app/swagger-ui/index.html)에서 확인한다. 로컬 출처 `http://localhost:5173`와 Vercel 출처의 CORS 설정 및 서비스 권역 응답은 이전 연동 단계에서 확인했다.
-- `GET /api/service-area`는 강남구 시범 권역을 GeoJSON `Feature`의 `MultiPolygon`으로 반환한다. 프론트에서는 경계선과 옅은 음영을 그린다. `GET /api/health`는 서버 상태를 반환한다.
+- `GET /api/service-area`는 서울시 시범 권역을 GeoJSON `Feature`의 `MultiPolygon`으로 반환한다. 메인 지도는 서울 도심을 중심으로 넓게 열리고, 서버가 반환한 경계선과 옅은 음영을 표시한다. 메인·귀가 안내 지도에서 ‘시범 권역 보기’를 누르면 해당 경계 전체를 화면에 맞춘다. `GET /api/health`는 서버 상태를 반환한다. [지도 표시](../src/components/KaKaoMap.tsx)
 - `POST /api/routes/recommend`에 `origin`과 `destination`을 보낸다. 각 위치의 `coord`는 필수 `[경도, 위도]`이고 `name`은 선택이다. 현재 프론트는 확정 위치의 주소를 `name`으로 보내고 `allowUnassessed: true`를 함께 전달한다. 출발지·도착지의 직선거리 제한은 50m~5km다. [요청과 응답 처리](../src/lib/routes.ts) · [OpenAPI JSON](https://ansimi-backend-production.up.railway.app/v3/api-docs)
 - `recommendedIndex`와 `index`가 일치하는 후보를 사용한다. 후보에는 거리(`distanceM`), 예상 시간(`durationMin`), 위험 점수·등급·고위험 구간 길이(`riskScore`, `riskLevel`, `redLengthM`)가 있다. `segments`는 GeoJSON `FeatureCollection`이며 각 구간은 `MultiLineString`과 `level`·`lengthM`을 가진다. `GREEN`, `YELLOW`, `RED`는 각각 위험도 낮음, 보통, 높음을 뜻한다. [위험도 구간 생성 코드](https://github.com/shinhan-ansimi/ansimi-backend/blob/develop/src/main/java/com/ansimi/risk/RiskScoringService.java)
 - `navigation.path`는 출발에서 도착까지 순서가 있는 `[경도, 위도]` 배열이고, `navigation.steps`의 각 항목은 `pathIndex`와 `instruction`을 가진다. 권역 밖 일반 경로는 `modelVersion: "walking"`이며 위험도 값과 구간이 비어 있다. 기존 요청이 `allowUnassessed`를 생략하면 권역 밖에서 `422 OUT_OF_AREA`를 받는다. 카카오맵에 좌표를 넣을 때는 `new maps.LatLng(lat, lng)`처럼 순서를 바꾼다. [백엔드 안내 DTO](https://github.com/shinhan-ansimi/ansimi-backend/blob/develop/src/main/java/com/ansimi/route/dto/NavigationDto.java) · [프론트 위치 타입](../src/types/location.ts)

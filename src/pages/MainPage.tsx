@@ -279,11 +279,11 @@ function MainPage () {
             {/* 카카오맵 컴포넌트*/}
             <div className="mt-6">
                 <KaKaoMap target={mapTarget} onReady={handleMapReady}
-                    searchType={searchType} locations={locations} showPilotArea serviceArea={area} route={route}
+                    searchType={searchType} locations={locations} initialCityView serviceArea={area} route={route}
                     onCandidateChange={setCandidate} onMessageChange={setCandidateMessage} />
                 {area && maps && <p className="mt-2 flex items-center gap-2 text-xs font-medium text-[#244569]">
                     <span aria-hidden="true" className="size-3 rounded-sm border border-[#305787] bg-[#5284be]/20" />
-                    강남구 시범 서비스 권역
+                    서울시 시범 서비스 권역
                 </p>}
                 {areaFailed && <p className="mt-2 text-xs text-[#244569]">
                     서비스 권역을 불러오지 못했습니다.{' '}

@@ -13,14 +13,14 @@ type KaKaoMapProps = {
   searchType?: LocationType | null
   locations?: SelectedLocations
   serviceArea?: ServiceArea | null
-  showPilotArea?: boolean
+  initialCityView?: boolean
   route?: RecommendedRoute | null
   currentPosition?: Location
   onCandidateChange?: (location: Location | null) => void
   onMessageChange?: (message: string) => void
 }
 
-function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPilotArea, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
+function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initialCityView, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapInstance | null>(null)
   const [maps, setMaps] = useState<KakaoMaps | null>(null)
@@ -33,8 +33,8 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPil
     loadKakaoMaps().then((sdk) => {
       if (!active) return
       mapRef.current = new sdk.Map(container, {
-        center: showPilotArea ? new sdk.LatLng(37.499, 127.062) : new sdk.LatLng(37.5665, 126.978),
-        level: showPilotArea ? 7 : 2,
+        center: new sdk.LatLng(37.5665, 126.978),
+        level: initialCityView ? 11 : 2,
       })
       setMaps(sdk)
     }).catch((reason: unknown) => {
@@ -45,7 +45,7 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPil
       mapRef.current = null
       container.replaceChildren()
     }
-  }, [showPilotArea])
+  }, [initialCityView])
 
   useEffect(() => {
     if (maps && mapRef.current) onReady?.(maps, mapRef.current)

@@ -148,7 +148,7 @@ export default function HomeGuide({ route, locations, serviceArea, facilityPanel
             </> : <p>현재 위치와 경로를 확인하고 있습니다…</p>}
           </div>}
         </section>
-        <KaKaoMap target={target} locations={locations} currentPosition={fix?.location} serviceArea={serviceArea} showPilotArea route={route} onReady={handleMapReady} />
+        <KaKaoMap target={target} locations={locations} currentPosition={fix?.location} serviceArea={serviceArea} route={route} onReady={handleMapReady} />
         <div className="rounded-2xl bg-white p-4">
           <p className="text-sm font-semibold">전체 {route.distanceM.toLocaleString('ko-KR')} m · 약 {route.durationMin}분</p>
           {!route.lines.length && <p className="mt-1 text-sm text-[#426459]">일반 도보 안내 · 위험도 평가 데이터 없음</p>}
