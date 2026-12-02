@@ -233,7 +233,7 @@ function MainPage () {
 
             {resumable && <section aria-label="귀가 안내 복원" className="mb-5 space-y-3 rounded-2xl bg-white p-4 text-[#183B36]">
                 <h2 className="font-semibold">이전 귀가 안내를 이어갈까요?</h2>
-                <p className="text-sm">목적지 · {resumable.end.address}</p>
+                <p className="text-sm">목적지 · {resumable.end.name || resumable.end.address}</p>
                 <div className="flex flex-wrap gap-2">
                     <button type="button" className="rounded-lg bg-[#183B36] px-3 py-2 text-sm font-semibold text-white" onClick={restoreGuide}>이어가기</button>
                     <button type="button" className="rounded-lg bg-[#EEF2E9] px-3 py-2 text-sm font-semibold" onClick={() => {

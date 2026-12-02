@@ -51,7 +51,7 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPil
     if (maps && mapRef.current) onReady?.(maps, mapRef.current)
   }, [maps, onReady])
 
-  // 대상을 바꾸거나 검색 결과를 선택하면 이전 조회를 폐기하고 새 중심을 조회합니다.
+  // 검색이나 확정 위치로 이동한 뒤에는 사용자가 핀을 옮길 때까지 해당 위치를 유지합니다.
   useEffect(() => {
     const map = mapRef.current
     if (!maps || !map) return
@@ -61,32 +61,42 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPil
     let active = true
     let requestId = 0
     let timer: number | undefined
+    let selectedLocation = target
+    let interactionCenter: ReturnType<MapInstance['getCenter']> | null = null
 
-    function knownLocation(center: ReturnType<MapInstance['getCenter']>) {
-      return target && Math.abs(center.getLat() - target.latitude) < 0.000001
-        && Math.abs(center.getLng() - target.longitude) < 0.000001 ? target : null
+    function beginMapInteraction() {
+      if (selectedLocation && map) {
+        interactionCenter ??= map.getCenter()
+      } else {
+        invalidate()
+      }
     }
 
     function invalidate() {
-      if (!map) return
+      if (selectedLocation && !interactionCenter) return
       requestId += 1
       window.clearTimeout(timer)
-      const known = knownLocation(map.getCenter())
-      onCandidateChange?.(known)
-      onMessageChange?.(known ? '' : '지도를 움직여 위치를 맞춰주세요.')
+      onCandidateChange?.(null)
+      onMessageChange?.('지도를 움직여 위치를 맞춰주세요.')
     }
 
     function lookup() {
       if (!map || !maps) return
-      const id = ++requestId
       const center = map.getCenter()
-      window.clearTimeout(timer)
-      const known = knownLocation(center)
-      if (known) {
-        onCandidateChange?.(known)
-        onMessageChange?.('')
-        return
+      if (selectedLocation) {
+        if (!interactionCenter) return
+        const centerUnchanged = Math.abs(center.getLat() - interactionCenter.getLat()) < 0.000001
+          && Math.abs(center.getLng() - interactionCenter.getLng()) < 0.000001
+        interactionCenter = null
+        if (centerUnchanged) {
+          onCandidateChange?.(selectedLocation)
+          onMessageChange?.('')
+          return
+        }
+        selectedLocation = null
       }
+      const id = ++requestId
+      window.clearTimeout(timer)
       onCandidateChange?.(null)
       onMessageChange?.('주소를 확인하고 있습니다…')
       timer = window.setTimeout(() => {
@@ -113,15 +123,16 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPil
     }
 
     maps.event.addListener(map, 'center_changed', invalidate)
-    maps.event.addListener(map, 'zoom_start', invalidate)
+    maps.event.addListener(map, 'dragstart', beginMapInteraction)
+    maps.event.addListener(map, 'zoom_start', beginMapInteraction)
     maps.event.addListener(map, 'idle', lookup)
-    // 같은 좌표를 다시 선택한 경우에도 조회합니다.
-    lookup()
+    if (!target) lookup()
     return () => {
       active = false
       window.clearTimeout(timer)
       maps.event.removeListener(map, 'center_changed', invalidate)
-      maps.event.removeListener(map, 'zoom_start', invalidate)
+      maps.event.removeListener(map, 'dragstart', beginMapInteraction)
+      maps.event.removeListener(map, 'zoom_start', beginMapInteraction)
       maps.event.removeListener(map, 'idle', lookup)
     }
   }, [maps, target, searchType, onCandidateChange, onMessageChange])
@@ -182,9 +193,9 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, showPil
       return new maps.Polyline({ map, path: points, strokeWeight: 6,
         strokeColor: color, strokeOpacity: 1, zIndex })
     })
-    map.setBounds(bounds, 32, 32, 32, 32)
+    if (!searchType) map.setBounds(bounds, 32, 32, 32, 32)
     return () => lines.forEach((line) => line.setMap(null))
-  }, [maps, route])
+  }, [maps, route, searchType])
 
 
   function fitArea() {

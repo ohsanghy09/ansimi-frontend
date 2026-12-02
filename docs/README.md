@@ -42,6 +42,12 @@ AI 파이프라인은 CCTV·보안등·비상벨·경찰시설, 야간 인구, �
 | 권역 밖 일반 도보 안내와 기존 API 호출 호환 | [프론트 `f97956d`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/f97956d) · [백엔드 `9acb018`](https://github.com/shinhan-ansimi/ansimi-backend/commit/9acb018) · [백엔드 `2aa1f85`](https://github.com/shinhan-ansimi/ansimi-backend/commit/2aa1f85) |
 | 주소 검색·화면 배치 개선, 상단 문구 복원, 지도 마커 상세 창 | [`2f97507`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/2f97507) · [`f5e118c`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/f5e118c) · [`29232c9`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/29232c9) |
 
+### 2026-12-02 출발·도착 장소명 유지
+
+- 검색 결과에서 `답십리역` 같은 장소를 선택하면 지도 자동 이동 중에도 장소명·주소·좌표를 유지한다. 이전에는 검색 결과와 실제 지도 중심의 좌표가 조금만 달라도 주소만 있는 값으로 확정 후보가 바뀔 수 있었다. 이제 사용자가 지도를 조작해 핀 위치를 바꿨을 때 새 주소를 조회한다. 지도에서 직접 고른 위치는 도로명주소를 우선 사용하고, 없으면 지번주소를 사용한다. [지도 선택 로직](../src/components/KaKaoMap.tsx)
+- 확정 전 확인 영역과 확정 후 출발·도착 카드에 장소명을 먼저 표시하고, 주소는 그 아래에 표시한다. 귀가 안내 상단과 새로고침 후 이어가기 카드에도 저장된 목적지의 장소명을 우선 표시한다. 장소명이 없으면 주소를 표시한다. [확정 전 확인](../src/components/location/LocationConfirm.tsx) · [출발·도착 카드](../src/components/location/LocationCard.tsx) · [귀가 안내](../src/components/HomeGuide.tsx) · [이어가기 카드](../src/pages/MainPage.tsx)
+- `npm run build`, `npm run lint`를 통과했다. 지도 이벤트를 모의로 발생시켜 자동 이동과 제자리 확대 시 장소명 유지, 핀 이동 시 새 주소 조회, 이전 주소 조회 응답 무시를 확인했다. 실제 카카오맵에서는 `답십리역`을 검색해 출발지와 도착지로 각각 확정할 때 카드에 이름이 남는지, 핀을 옮기면 표시가 새 주소로 바뀌는지 확인이 남아 있다.
+
 ## 로컬 실행과 검증
 
 1. 프로젝트 루트에서 `npm ci`를 실행한다.
