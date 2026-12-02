@@ -1,5 +1,5 @@
 // 역할: 지도 이동과 중심 주소 조회, 선택 안내 및 후보·확정 마커를 표시합니다.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadKakaoMaps } from '../lib/kakaoMaps'
 import type { KakaoMaps, MapInstance } from '../lib/kakaoMaps'
 import type { Location, LocationType, SelectedLocations } from '../types/location'
@@ -23,6 +23,7 @@ type KaKaoMapProps = {
 function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initialCityView, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapInstance | null>(null)
+  const initialAreaFitHandled = useRef(false)
   const [maps, setMaps] = useState<KakaoMaps | null>(null)
   const [error, setError] = useState('')
 
@@ -198,7 +199,7 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initial
   }, [maps, route, searchType])
 
 
-  function fitArea() {
+  const fitArea = useCallback(() => {
     const map = mapRef.current
     if (!maps || !map || !serviceArea) return
     const bounds = new maps.LatLngBounds()
@@ -206,7 +207,31 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initial
       outer.forEach(([lng, lat]) => bounds.extend(new maps.LatLng(lat, lng)))
     }
     map.setBounds(bounds, 24, 24, 24, 24)
-  }
+  }, [maps, serviceArea])
+
+  useEffect(() => {
+    if (!initialCityView || initialAreaFitHandled.current) return
+    function skipInitialAreaFit() {
+      initialAreaFitHandled.current = true
+    }
+    if (searchType || target || route) {
+      skipInitialAreaFit()
+      return
+    }
+    const map = mapRef.current
+    if (!maps || !map) return
+    if (serviceArea) {
+      initialAreaFitHandled.current = true
+      fitArea()
+      return
+    }
+    maps.event.addListener(map, 'dragstart', skipInitialAreaFit)
+    maps.event.addListener(map, 'zoom_start', skipInitialAreaFit)
+    return () => {
+      maps.event.removeListener(map, 'dragstart', skipInitialAreaFit)
+      maps.event.removeListener(map, 'zoom_start', skipInitialAreaFit)
+    }
+  }, [initialCityView, searchType, target, route, maps, serviceArea, fitArea])
 
   return (
     <div className="relative isolate overflow-hidden rounded-lg border-2 border-gray-300">
