@@ -20,7 +20,10 @@ function LocationConfirm({ searchType, candidate, message, onCancel, onConfirm }
       </div>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={onCancel} className="min-h-12 rounded-xl bg-[#F0F3EE] px-5 font-semibold">취소</button>
-        <button type="button" disabled={!candidate} onClick={onConfirm} className="min-h-12 flex-1 rounded-xl bg-[#183B36] px-3 font-semibold text-white disabled:opacity-40">{label} 확정</button>
+        <button type="button" disabled={!candidate} onClick={onConfirm}
+          className="press-feedback min-h-12 flex-1 rounded-xl bg-[#183B36] px-3 font-semibold text-white disabled:opacity-40">
+          {label} 확정
+        </button>
       </div>
     </section>
   )

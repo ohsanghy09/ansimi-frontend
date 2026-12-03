@@ -310,14 +310,16 @@ function MainPage () {
                     </ul> : <p className="mt-2 text-sm">이 경로의 위험도 평가 데이터가 없습니다.</p>}
                 </div>}
                 {canStartGuide && <button type="button" disabled={locating} onClick={startGuide}
-                    className="w-full rounded-xl bg-[#183B36] px-4 py-3 font-semibold text-white disabled:opacity-50">
+                    className="press-feedback w-full rounded-xl bg-[#183B36] px-4 py-3 font-semibold text-white disabled:opacity-50">
                     귀가 시작
                 </button>}
                 {(!locations.start || !locations.end) && <p className="text-sm text-[#426459]">
                     {locations.start ? '도착지를 먼저 설정해주세요.' : locations.end ? '출발지를 먼저 설정해주세요.' : '출발지와 도착지를 먼저 설정해주세요.'}
                 </p>}
                 <button type="button" disabled={!locations.start || !locations.end || loadingRoute} onClick={findRoute}
-                    className={`w-full rounded-xl px-4 py-3 font-semibold disabled:opacity-50 ${canStartGuide ? 'border border-[#183B36] bg-white text-[#183B36]' : 'bg-[#183B36] text-white'}`}>
+                    className={`press-feedback w-full rounded-xl px-4 py-3 font-semibold disabled:opacity-50 ${canStartGuide
+                        ? 'border border-[#183B36] bg-white text-[#183B36] [--press-feedback-color:#E2EBE2]'
+                        : 'bg-[#183B36] text-white'}`}>
                     {loadingRoute ? '경로를 찾고 있습니다…' : route || routeError ? '경로 다시 찾기' : '경로 찾기'}
                 </button>
             </section>}
