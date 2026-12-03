@@ -12,8 +12,9 @@
   --color-ui-control: #73876a;
   --color-ui-skeleton: #dbe6ca;
   --color-ui-pin-label: #293522;
-  --color-ui-soft-pressed: #e1ebd5;
-  --color-ui-ink-pressed: #31422d;
+  --shadow-ui-button: 0 1px 3px color-mix(in srgb, var(--color-ui-ink) 12%, transparent);
+  --shadow-ui-card: 0 2px 8px color-mix(in srgb, var(--color-ui-ink) 11%, transparent);
+  --shadow-ui-overlay: 0 3px 12px color-mix(in srgb, var(--color-ui-ink) 16%, transparent);
 }
 
 @layer base {
@@ -21,15 +22,31 @@
     background-color: var(--color-ui-canvas);
     color: var(--color-ui-ink);
   }
-}
 
-.press-feedback {
-  transition: background-color 120ms ease-out;
-}
+  :where(#root button:not([data-map-canvas] *), #root .button-surface) {
+    box-shadow: var(--button-shadow, var(--shadow-ui-button));
+    transition: box-shadow var(--button-transition-duration, 120ms) ease-out;
+  }
 
-.press-feedback:enabled:not([aria-disabled="true"]):active {
-  background-color: var(--press-feedback-color, var(--color-ui-ink-pressed));
-  transition-duration: 0ms;
+  :where(#root button:not([data-map-canvas] *)) {
+    transition-property: background-color, box-shadow, filter, translate;
+  }
+
+  :where(#root button:not([data-map-canvas] *):is(:disabled, [aria-disabled="true"])) {
+    --button-shadow: none;
+  }
+
+  :where(#root button:not([data-map-canvas] *):enabled:not([aria-disabled="true"]):active) {
+    --button-shadow: none;
+    --button-transition-duration: 0ms;
+    filter: brightness(0.96);
+    translate: 0 1px;
+  }
+
+  :where(#root button:not([data-map-canvas] *):focus-visible) {
+    outline: 2px solid var(--color-ui-ink);
+    outline-offset: 2px;
+  }
 }
 
 .location-confirmation {
@@ -88,8 +105,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .press-feedback,
+  :where(#root button:not([data-map-canvas] *)),
+  .button-surface,
   .location-confirmation::before {
     transition: none;
+  }
+
+  :where(#root button:not([data-map-canvas] *)) {
+    translate: none;
   }
 }

@@ -25,6 +25,8 @@ type HomeGuideProps = {
 
 type RerouteStatus = 'idle' | 'loading' | 'failed'
 
+const guideRetryClass = 'min-h-11 rounded-lg bg-ui-surface px-3 font-semibold text-ui-ink disabled:opacity-50'
+
 export default function HomeGuide({ route, locations, serviceArea, facilityPanel, onMapReady, storageMessage, onEnd, onArrive, onRouteChange }: HomeGuideProps) {
   const [progress, setProgress] = useState<Progress | null>(null)
   const [rerouteStatus, setRerouteStatus] = useState<RerouteStatus>('idle')
@@ -137,7 +139,7 @@ export default function HomeGuide({ route, locations, serviceArea, facilityPanel
   return (
     <div className="min-h-dvh bg-ui-canvas text-ui-ink">
       <div className="mx-auto w-full max-w-[480px] space-y-4 px-4 py-6 sm:px-6">
-        <header className="flex items-center justify-between gap-3 rounded-2xl bg-ui-surface p-4">
+        <header className="flex items-center justify-between gap-3 rounded-2xl bg-ui-surface p-4 shadow-ui-card">
           <div>
             <h1 className="text-xl font-semibold">귀가 안내</h1>
             <p className="mt-1 text-sm text-ui-muted">{locations.end?.name || locations.end?.address}</p>
@@ -145,7 +147,7 @@ export default function HomeGuide({ route, locations, serviceArea, facilityPanel
           <button type="button" onClick={onEnd} className="shrink-0 rounded-lg bg-ui-soft px-3 py-2 text-sm font-semibold">안내 종료</button>
         </header>
         {storageMessage && <p role="status" className="text-sm text-ui-muted">{storageMessage}</p>}
-        <section aria-label="다음 안내" className="rounded-2xl bg-ui-surface p-4">
+        <section aria-label="다음 안내" className="rounded-2xl bg-ui-surface p-4 shadow-ui-card">
           <h2 className="text-sm font-semibold text-ui-muted">다음 안내</h2>
           <p role="status" className={statusMessage
             ? `mt-2 flex items-center gap-2 text-sm ${!rerouting && (error || rerouteFailed) ? 'text-[#9d3037]' : 'text-ui-muted'}`
@@ -155,9 +157,9 @@ export default function HomeGuide({ route, locations, serviceArea, facilityPanel
             {statusMessage}
           </p>
           {rerouteFailed && positionMessage && <p className="mt-1 text-sm text-ui-muted">{positionMessage}</p>}
-          {!rerouting && (error || rerouteFailed) && <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            {error && <button type="button" className="min-h-11 font-semibold underline" onClick={retry}>위치 다시 확인</button>}
-            {rerouteFailed && <button type="button" disabled={!accurateFix} className="min-h-11 font-semibold underline disabled:opacity-50"
+          {!rerouting && (error || rerouteFailed) && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            {error && <button type="button" className={`${guideRetryClass} border border-ui-control/75`} onClick={retry}>위치 다시 확인</button>}
+            {rerouteFailed && <button type="button" disabled={!accurateFix} className={guideRetryClass}
               onClick={() => { if (accurateFix) void reroute(accurateFix) }}>경로 다시 찾기</button>}
           </div>}
           {!statusMessage && navigation && progress && <div className="mt-2 text-sm">
@@ -170,7 +172,7 @@ export default function HomeGuide({ route, locations, serviceArea, facilityPanel
         </section>
         <KaKaoMap showGuideControls locations={locations} currentPosition={fix?.location}
           serviceArea={serviceArea} route={route} onReady={handleMapReady} />
-        <div className="rounded-2xl bg-ui-surface p-4">
+        <div className="rounded-2xl bg-ui-surface p-4 shadow-ui-card">
           <p className="text-sm font-semibold">전체 {route.distanceM.toLocaleString('ko-KR')} m · 약 {route.durationMin}분</p>
           {!route.lines.length && <p className="mt-1 text-sm text-ui-muted">일반 도보 안내 · 위험도 평가 데이터 없음</p>}
         </div>

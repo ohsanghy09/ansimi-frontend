@@ -11,7 +11,7 @@ function LocationSearch({ searchType }: { searchType: SearchType }) {
   return (
     <section
       aria-label={`${label} 주소 및 장소 검색`}
-      className="w-full rounded-2xl bg-ui-surface p-4 text-ui-ink shadow-sm"
+      className="w-full rounded-2xl bg-ui-surface p-4 text-ui-ink shadow-ui-card"
     >
       <form
         className="flex gap-2"
@@ -54,7 +54,7 @@ function ExampleComponent() {
 
   return (
     <div className="space-y-4">
-    <section className="rounded-2xl bg-ui-surface p-4 shadow-sm">
+    <section className="rounded-2xl bg-ui-surface p-4 shadow-ui-card">
       <h1 className="text-xl font-bold text-ui-ink">안심이</h1>
 
       <div className="mt-4 space-y-2">

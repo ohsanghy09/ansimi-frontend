@@ -29,14 +29,14 @@ function LocationSearch(props: LocationSearchProps) {
   }
 
   return (
-    <section aria-label={`${label} 주소 및 장소 검색`} className="w-full rounded-2xl bg-ui-surface p-4 text-ui-ink shadow-sm">
+    <section aria-label={`${label} 주소 및 장소 검색`} className="w-full rounded-2xl bg-ui-surface p-4 text-ui-ink shadow-ui-card">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <label className="min-w-0 flex-1">
           <span className="mb-2 block text-sm font-semibold">{label} 주소·장소 검색</span>
           <input type="search" enterKeyHint="search" value={query}
             onChange={(event) => { setQuery(event.target.value); props.onQueryChange() }}
             placeholder="예: 서울역, 세종대로 110" maxLength={100}
-            className="min-h-12 w-full rounded-xl border border-ui-control px-3 text-sm focus:outline-2 focus:outline-ui-ink" />
+            className="min-h-12 w-full rounded-xl border border-ui-control/90 bg-ui-soft px-3 text-sm focus:outline-2 focus:outline-ui-ink" />
         </label>
         <button type="submit" disabled={!props.ready || props.searching}
           className="min-h-12 shrink-0 self-end rounded-xl bg-ui-ink px-4 text-sm font-semibold text-white disabled:opacity-40">

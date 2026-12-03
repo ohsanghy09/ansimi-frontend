@@ -269,7 +269,7 @@ function ExamplePage() {
     <div className="min-h-dvh bg-ui-canvas p-4 text-ui-ink sm:p-6">
       <div className="mx-auto max-w-2xl space-y-4">
         <header><p className="text-sm text-ui-muted">위치 선택 예제</p><h1 className="mt-1 text-2xl font-bold">안심이</h1></header>
-        <section aria-label="출발지와 도착지" className="space-y-2 rounded-2xl bg-ui-surface p-4 shadow-sm">
+        <section aria-label="출발지와 도착지" className="space-y-2 rounded-2xl bg-ui-surface p-4 shadow-ui-card">
           {(['start', 'end'] as const).map((key) => (
             <button key={key} type="button" disabled={!ready || !!error || mode === key}
               aria-pressed={mode === key} onClick={() => beginSelection(key)}
@@ -281,7 +281,7 @@ function ExamplePage() {
           ))}
         </section>
         {mode && (
-          <section aria-label={`${label} 주소 및 장소 검색`} className="rounded-2xl bg-ui-surface p-4 shadow-sm">
+          <section aria-label={`${label} 주소 및 장소 검색`} className="rounded-2xl bg-ui-surface p-4 shadow-ui-card">
             <form onSubmit={(event) => { event.preventDefault(); search() }} className="flex gap-2">
               <label className="min-w-0 flex-1">
                 <span className="mb-2 block text-sm font-semibold">{label} 주소·장소 검색</span>
@@ -306,11 +306,11 @@ function ExamplePage() {
             )}
           </section>
         )}
-        <div className="relative isolate overflow-hidden rounded-2xl border border-ui-control bg-ui-soft">
-          <div ref={containerRef} className="h-[50dvh] min-h-72 w-full" aria-label="위치 선택 지도" />
+        <div className="relative isolate overflow-hidden rounded-2xl border border-ui-control bg-ui-soft shadow-ui-card">
+          <div ref={containerRef} data-map-canvas className="h-[50dvh] min-h-72 w-full" aria-label="위치 선택 지도" />
           {!ready && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-ui-canvas p-6 text-center">{error || '지도를 불러오고 있습니다…'}</p>}
           {mode && <>
-            <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold shadow">지도를 움직여 {mode === 'start' ? '출발' : '도착'} 위치를 선택해주세요!</p>
+            <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold shadow-ui-card">지도를 움직여 {mode === 'start' ? '출발' : '도착'} 위치를 선택해주세요!</p>
             {/* 마커 끝을 지도 중앙에 고정합니다. 지도만 움직입니다. */}
             <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
               <svg width="40" height="48" viewBox="0 0 40 48" className="drop-shadow-lg">
@@ -322,7 +322,7 @@ function ExamplePage() {
           </>}
         </div>
         {mode ? (
-          <section aria-label={`${label} 확정`} className="rounded-2xl bg-ui-surface p-4 shadow-sm">
+          <section aria-label={`${label} 확정`} className="rounded-2xl bg-ui-surface p-4 shadow-ui-card">
             <p className="text-xs text-ui-muted">선택 중인 {label}</p>
             <p role="status" className="mt-2 min-h-12 text-sm font-medium">{candidate?.address ?? message}</p>
             <div className="mt-3 flex gap-2">

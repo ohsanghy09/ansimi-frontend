@@ -267,29 +267,30 @@ function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation,
     }
   }, [initialCityView, searchType, target, route, maps, serviceArea, fitArea])
 
-  const guideControlClass = 'press-feedback pointer-events-auto min-h-11 rounded-lg bg-ui-surface px-3 text-xs font-semibold text-ui-ink shadow disabled:cursor-not-allowed disabled:bg-ui-soft disabled:text-ui-muted [--press-feedback-color:var(--color-ui-soft-pressed)]'
+  const guideControlClass = 'group pointer-events-auto inline-flex min-h-11 items-center rounded-lg text-xs font-semibold text-ui-ink shadow-none disabled:cursor-not-allowed'
+  const guideControlLabelClass = 'button-surface inline-flex min-h-9 items-center rounded-lg bg-ui-surface px-2.5 group-disabled:bg-ui-soft group-disabled:text-ui-muted'
 
   return (
-    <div className="relative isolate overflow-hidden rounded-lg border-2 border-ui-border">
-      <div ref={containerRef} aria-label={showGuideControls ? '귀가 안내 지도' : '위치 선택 지도'} className="h-[50dvh] w-full" />
+    <div className="relative isolate overflow-hidden rounded-lg border-2 border-ui-border shadow-ui-card">
+      <div ref={containerRef} data-map-canvas aria-label={showGuideControls ? '귀가 안내 지도' : '위치 선택 지도'} className="h-[50dvh] w-full" />
       {maps && showGuideControls && <div role="group" aria-label="귀가 안내 지도 보기"
         className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap justify-end gap-2">
         <button type="button" className={guideControlClass} disabled={!routeDrawing} onClick={fitRoute}>
-          전체 경로 보기
+          <span className={guideControlLabelClass}>전체 경로 보기</span>
         </button>
         <button type="button" className={guideControlClass} disabled={!currentPosition} onClick={moveToCurrentPosition}>
-          현재 위치로 이동
+          <span className={guideControlLabelClass}>현재 위치로 이동</span>
         </button>
       </div>}
       {maps && serviceArea && !searchType && (
         <button type="button" onClick={fitArea}
-          className={`absolute right-2 z-10 rounded-lg bg-ui-surface px-3 py-2 text-xs font-semibold text-[#244569] shadow ${showGuideControls ? 'bottom-6' : 'top-2'}`}>
+          className={`absolute right-2 z-10 rounded-lg bg-ui-surface px-3 py-2 text-xs font-semibold text-[#244569] ${showGuideControls ? 'bottom-6' : 'top-2'}`}>
           시범 권역 보기
         </button>
       )}
       {!maps && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-ui-canvas p-6 text-center text-sm text-ui-ink">{error || '지도를 불러오고 있습니다…'}</p>}
       {maps && searchType && <>
-        <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold text-ui-ink shadow">
+        <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold text-ui-ink shadow-ui-card">
           지도를 움직여 {searchType === 'start' ? '출발' : '도착'} 위치를 선택해주세요.
         </p>
         {/* 마커 끝은 지도 중심에 고정하고 지도만 움직입니다. */}
