@@ -12,17 +12,40 @@ type FacilityDetailsProps = {
 }
 
 type FacilitySelection = { list: Facility[]; facility: Facility; source: 'list' | 'map' }
+type AddressCopyResult = { selection: FacilitySelection; outcome: 'copied' | 'failed' }
 
 const facilityOrder = Object.keys(facilityTypes) as FacilityType[]
 
-function FacilitySummary({ facility, example }: { facility: Facility; example: boolean }) {
+function FacilitySummary({ facility, example, copyFailed, onCopyAddress }: {
+  facility: Facility
+  example: boolean
+  copyFailed: boolean
+  onCopyAddress: () => void
+}) {
+  const address = facility.address?.trim()
+
   return <>
     <p className="mt-1 text-sm">{facilityTypes[facility.type].label}</p>
-    <p className="mt-1 text-sm">{facility.address || (example ? '예시 위치' : '주소 정보 없음')}</p>
+    <p className="mt-1 text-sm">{address || (example ? '예시 위치' : '주소 정보 없음')}</p>
     {facility.distanceM !== undefined && <p className="mt-1 text-xs text-[#426459]">
       경로에서 약 {Math.round(facility.distanceM)}m
     </p>}
+    {address && <button type="button" onClick={onCopyAddress}
+      className="press-feedback mt-2 min-h-10 rounded-lg border border-[#becdc3] bg-white px-3 text-sm font-semibold [--press-feedback-color:#E2EBE2]">
+      주소 복사
+    </button>}
+    {copyFailed && <p role="alert" className="mt-2 text-sm text-[#9d3037]">
+      주소를 복사하지 못했어요. 주소를 직접 선택해 복사해 주세요.
+    </p>}
   </>
+}
+
+function AddressCopySnackbar({ visible }: { visible: boolean }) {
+  return <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center">
+    {visible && <p className="facility-fade-enter rounded-xl bg-[#183B36] px-4 py-3 text-sm font-semibold text-white shadow-lg">
+      주소를 복사했어요
+    </p>}
+  </div>
 }
 
 function FacilityGroup({ type, facilities, onSelect }: {
@@ -57,10 +80,14 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
   const facilities = result?.facilities
   const [filter, setFilter] = useState<FacilityType | 'all'>('all')
   const [selection, setSelection] = useState<FacilitySelection | null>(null)
+  const [copyResult, setCopyResult] = useState<AddressCopyResult | null>(null)
   const activeSelection = selection?.list === facilities ? selection : null
   const selected = activeSelection?.source === 'list' ? activeSelection.facility : null
   const mapFacility = activeSelection?.source === 'map' ? activeSelection.facility : null
   const highlightedFacility = activeSelection?.facility
+  const copiedAddress = copyResult?.outcome === 'copied'
+  const copyFailed = copyResult?.outcome === 'failed' && copyResult.selection === activeSelection
+  const copying = useRef(false)
   const body = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const dialogTitleId = useId()
@@ -82,6 +109,12 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     if (mapFacility && !element.open) element.showModal()
     if (!mapFacility && element.open) element.close()
   }, [mapFacility])
+
+  useEffect(() => {
+    if (copyResult?.outcome !== 'copied') return
+    const timer = window.setTimeout(() => setCopyResult(null), 2400)
+    return () => window.clearTimeout(timer)
+  }, [copyResult])
 
   useLayoutEffect(() => {
     if (previousFacilities.current !== facilities) {
@@ -142,6 +175,23 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     if (maps && map) map.setCenter(new maps.LatLng(lat, lng))
   }
 
+  async function copyAddress() {
+    if (!activeSelection || copying.current) return
+    const address = activeSelection.facility.address?.trim()
+    if (!address) return
+
+    copying.current = true
+    setCopyResult(null)
+    try {
+      await navigator.clipboard.writeText(address)
+      setCopyResult({ selection: activeSelection, outcome: 'copied' })
+    } catch {
+      setCopyResult({ selection: activeSelection, outcome: 'failed' })
+    } finally {
+      copying.current = false
+    }
+  }
+
   const filterClass = 'flex items-center gap-1 rounded-full border border-[#becdc3] px-2.5 py-1.5 text-xs font-semibold hover:bg-[#f0f5ef] aria-pressed:border-[#183B36] aria-pressed:bg-[#183B36] aria-pressed:text-white'
 
   return <section aria-label="경로 주변 시설" className="flex h-[clamp(260px,42dvh,360px)] flex-col gap-3 rounded-xl bg-white p-4 text-[#183B36]">
@@ -161,10 +211,10 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     </div>}
     <div ref={body} role="region" aria-label={selected ? '시설 상세' : '시설 목록'} tabIndex={0}
       className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-sm pr-2 focus-visible:outline-2 focus-visible:outline-[#426459]">
-      {selected ? <div key={selected.id} className="facility-detail-enter flex items-start justify-between gap-3 rounded-lg bg-[#EEF2E9] p-3">
-        <div role="status" className="min-w-0 wrap-break-word">
-          <h3 className="font-semibold">{selected.name}</h3>
-          <FacilitySummary facility={selected} example={example} />
+      {selected ? <div key={selected.id} className="facility-fade-enter flex items-start justify-between gap-3 rounded-lg bg-[#EEF2E9] p-3">
+        <div className="min-w-0 wrap-break-word">
+          <h3 aria-live="polite" className="font-semibold">{selected.name}</h3>
+          <FacilitySummary facility={selected} example={example} copyFailed={copyFailed} onCopyAddress={copyAddress} />
         </div>
         <button type="button" className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-semibold" onClick={() => {
           body.current?.focus({ preventScroll: true })
@@ -212,8 +262,12 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
         <button type="button" className="min-h-10 shrink-0 rounded-lg bg-[#EEF2E9] px-3 text-sm font-semibold"
           onClick={() => setSelection(null)}>닫기</button>
       </div>
-      {mapFacility && <div className="mt-3 wrap-break-word"><FacilitySummary facility={mapFacility} example={example} /></div>}
+      {mapFacility && <div className="mt-3 wrap-break-word">
+        <FacilitySummary facility={mapFacility} example={example} copyFailed={copyFailed} onCopyAddress={copyAddress} />
+      </div>}
+      <AddressCopySnackbar visible={!!mapFacility && copiedAddress} />
     </dialog>
+    <AddressCopySnackbar visible={!mapFacility && copiedAddress} />
   </section>
 }
 

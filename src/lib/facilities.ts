@@ -144,7 +144,8 @@ function searchPage(
 }
 
 const examples: Facility[] = [
-  { id: 'example-convenience', name: '시범 편의점', type: 'CONVENIENCE_STORE', coordinate: [127.0294, 37.4988] },
+  { id: 'example-convenience', name: '시범 편의점', type: 'CONVENIENCE_STORE', coordinate: [127.0294, 37.4988],
+    address: '서울특별시 강남구 예시로 10 (개발용 예시 주소)' },
   { id: 'example-hospital', name: '시범 병원', type: 'HOSPITAL', coordinate: [127.0332, 37.5002] },
   { id: 'example-pharmacy', name: '시범 약국', type: 'PHARMACY', coordinate: [127.0375, 37.5014] },
 ]

@@ -51,7 +51,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .facility-detail-enter {
+  .facility-fade-enter {
     animation: facility-fade-in 140ms ease-out;
   }
 
