@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+.press-feedback {
+  transition: background-color 120ms ease-out;
+}
+
+.press-feedback:enabled:not([aria-disabled="true"]):active {
+  background-color: var(--press-feedback-color, #102c28);
+  transition-duration: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press-feedback {
+    transition: none;
+  }
+}

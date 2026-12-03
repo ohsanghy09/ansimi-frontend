@@ -16,7 +16,7 @@ import { positionError, positionOptions, toPositionFix } from '../hooks/useCurre
 import { discardGuide, readStoredGuide, saveGuide } from '../lib/guideStorage'
 import type { StoredGuide } from '../lib/guideStorage'
 
-
+type RouteError = { message: string; retryable: boolean }
 
 
 function MainPage () {
@@ -33,8 +33,9 @@ function MainPage () {
     const [areaAttempt, setAreaAttempt] = useState(0)
     const [route, setRoute] = useState<RecommendedRoute | null>(null)
     const [loadingRoute, setLoadingRoute] = useState(false)
-    const [routeError, setRouteError] = useState('')
+    const [routeError, setRouteError] = useState<RouteError | null>(null)
     const routeRequest = useRef<AbortController | null>(null)
+    const findRouteButton = useRef<HTMLButtonElement>(null)
     const positionRequest = useRef(0)
     const [locating, setLocating] = useState(false)
     const [positionMessage, setPositionMessage] = useState('')
@@ -68,7 +69,7 @@ function MainPage () {
         routeRequest.current = null
         setRoute(null)
         setArrived(false)
-        setRouteError('')
+        setRouteError(null)
         setLoadingRoute(false)
     }
 
@@ -77,7 +78,7 @@ function MainPage () {
         if (!start || !end || searchType || routeRequest.current) return
         clearRoute()
         if (start.latitude === end.latitude && start.longitude === end.longitude) {
-            setRouteError('출발지와 도착지를 서로 다른 위치로 선택해주세요.')
+            setRouteError({ message: '출발지와 도착지를 서로 다른 위치로 선택해주세요.', retryable: false })
             return
         }
         const controller = new AbortController()
@@ -88,8 +89,9 @@ function MainPage () {
             if (routeRequest.current === controller) setRoute(recommendation)
         } catch (reason) {
             if (routeRequest.current === controller && !controller.signal.aborted) {
-                setRouteError(reason instanceof Error && !(reason instanceof TypeError || reason instanceof DOMException)
-                    ? reason.message : '경로 조회에 실패했습니다. 연결을 확인하고 다시 시도해주세요.')
+                const message = reason instanceof Error && !(reason instanceof TypeError || reason instanceof DOMException)
+                    ? reason.message : '경로 조회에 실패했습니다. 연결을 확인하고 다시 시도해주세요.'
+                setRouteError({ message, retryable: true })
             }
         } finally {
             if (routeRequest.current === controller) {
@@ -297,7 +299,17 @@ function MainPage () {
             {!searchType && <section aria-label="추천 경로" className="mt-5 space-y-3">
                 {arrived && <p role="status" className="rounded-xl bg-white p-4 font-semibold text-[#183B36]">목적지에 도착했습니다.</p>}
                 {routeExample && <p className="text-sm font-semibold text-[#825900]">개발용 예시 경로</p>}
-                {routeError && <p role="alert" className="rounded-xl bg-white p-3 text-sm text-[#9d3037]">{routeError}</p>}
+                {routeError && <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-white p-3 text-sm text-[#9d3037]">
+                    <p role="alert" className="min-w-0 flex-1 basis-40">{routeError.message}</p>
+                    {routeError.retryable && <button type="button"
+                        className="press-feedback min-h-11 shrink-0 rounded-lg bg-[#F0F3EE] px-3 font-semibold text-[#183B36] [--press-feedback-color:#E2EBE2]"
+                        onClick={() => {
+                            findRouteButton.current?.focus({ preventScroll: true })
+                            void findRoute()
+                        }}>
+                        다시 시도
+                    </button>}
+                </div>}
                 {route && <div role="status" className="rounded-xl bg-white p-4 text-[#183B36]">
                     <p className="font-semibold">{route.lines.length ? '추천 경로' : '일반 도보 경로'} · {route.distanceM.toLocaleString('ko-KR')} m · 약 {route.durationMin}분</p>
                     {route.lines.length ? <ul aria-label="경로 위험도 범례" className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">
@@ -310,16 +322,22 @@ function MainPage () {
                     </ul> : <p className="mt-2 text-sm">이 경로의 위험도 평가 데이터가 없습니다.</p>}
                 </div>}
                 {canStartGuide && <button type="button" disabled={locating} onClick={startGuide}
-                    className="w-full rounded-xl bg-[#183B36] px-4 py-3 font-semibold text-white disabled:opacity-50">
+                    className="press-feedback w-full rounded-xl bg-[#183B36] px-4 py-3 font-semibold text-white disabled:opacity-50">
                     귀가 시작
                 </button>}
                 {(!locations.start || !locations.end) && <p className="text-sm text-[#426459]">
                     {locations.start ? '도착지를 먼저 설정해주세요.' : locations.end ? '출발지를 먼저 설정해주세요.' : '출발지와 도착지를 먼저 설정해주세요.'}
                 </p>}
-                <button type="button" disabled={!locations.start || !locations.end || loadingRoute} onClick={findRoute}
-                    className={`w-full rounded-xl px-4 py-3 font-semibold disabled:opacity-50 ${canStartGuide ? 'border border-[#183B36] bg-white text-[#183B36]' : 'bg-[#183B36] text-white'}`}>
-                    {loadingRoute ? '경로를 찾고 있습니다…' : route || routeError ? '경로 다시 찾기' : '경로 찾기'}
+                <button ref={findRouteButton} type="button" disabled={!locations.start || !locations.end}
+                    aria-disabled={loadingRoute || undefined} onClick={findRoute}
+                    className={`press-feedback inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 font-semibold disabled:opacity-50 aria-disabled:cursor-wait ${canStartGuide
+                        ? 'border-[#183B36] bg-white text-[#183B36] [--press-feedback-color:#E2EBE2]'
+                        : 'border-transparent bg-[#183B36] text-white'}`}>
+                    {loadingRoute && <span aria-hidden="true"
+                        className="size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />}
+                    {loadingRoute ? '경로를 찾고 있어요' : route || routeError ? '경로 다시 찾기' : '경로 찾기'}
                 </button>
+                <span role="status" className="sr-only">{loadingRoute ? '경로를 찾고 있어요' : ''}</span>
             </section>}
 
             {!searchType && facilityPanel.visible && <div className="mt-4">
