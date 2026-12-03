@@ -2,6 +2,26 @@
 
 2026-11-24 기준. 새 작업을 시작할 때 현재 동작, 관련 코드, 검증 기록을 이 문서에서 확인한다. 프론트 기능 변경 기준은 `develop`의 [`29232c9`](https://github.com/shinhan-ansimi/ansimi-frontend/commit/29232c90cbb7df03def229017cadddc0a6784d0e)이며, 백엔드 일반 도보 안내와 기존 요청 호환 처리는 [`2aa1f85`](https://github.com/shinhan-ansimi/ansimi-backend/commit/2aa1f853b2012124e86f3938894c2eb3c85144c9)까지 반영됐다.
 
+## 작업 예정 · 경로 조회와 귀가 안내 UX 개선
+
+아래 여섯 항목을 구현하고 검증한다. 경로 조회와 재탐색에는 기존 요청 상태를 활용하고, 지도와 카드는 같은 선택 상태를 보여준다.
+
+- [ ] **경로 조회 로딩과 재시도**. `경로 찾기` 버튼 안에 스피너와 `경로를 찾고 있어요` 문구를 표시한다. 요청 중에도 버튼 크기를 유지하고 지도를 조작할 수 있게 한다. 조회에 실패하면 확정한 출발지·도착지를 유지하고 오류 메시지 옆에 `다시 시도`를 제공한다. [메인 화면](../src/pages/MainPage.tsx)
+- [ ] **GPS와 재탐색 상태**. GPS 확인 중, 위치 정확도 낮음, 경로 재탐색 중 상태를 `다음 안내` 카드의 같은 위치에 표시한다. 재탐색 중에는 기존 경로를 지도에 남긴다. 실패하면 같은 카드에 `경로 다시 찾기`를 표시하고, 성공하면 경로와 다음 안내를 함께 갱신한다. [귀가 안내](../src/components/HomeGuide.tsx)
+- [ ] **지도와 카드의 선택 강조**. 출발지·도착지를 확정하면 해당 핀과 카드에 짧은 강조 효과를 표시한다. 목록에서 시설을 선택하면 상세를 표시하는 동안 지도에서도 해당 마커를 강조한다. 상세를 닫거나 다른 시설을 선택하면 강조 상태를 갱신한다. [지도](../src/components/KaKaoMap.tsx) · [시설 상세](../src/components/FacilityDetails.tsx)
+- [ ] **시설 주소 복사와 스낵바**. 주소가 있는 시설 상세에 `주소 복사`를 제공하고, 복사가 성공하면 화면 하단에 `주소를 복사했어요`를 잠깐 표시한다. GPS 권한이나 경로 조회 실패처럼 조치가 필요한 상태는 관련 카드에 표시한다. [시설 상세](../src/components/FacilityDetails.tsx)
+- [ ] **주변 시설 로딩**. 추천 경로와 `귀가 시작`을 먼저 사용할 수 있게 한다. 시설 조회 중에는 시설 카드 안에 목록 모양의 스켈레톤을 표시한다. 조회가 끝나면 결과 목록이나 해당 상태에 맞는 안내를 표시한다. 주변에 시설이 없는 경우, 선택한 유형에 결과가 없는 경우, 조회가 실패한 경우를 구분한다. [시설 카드](../src/components/FacilityDetails.tsx)
+- [ ] **귀가 안내 지도 전환**. 귀가 안내 지도에서 `전체 경로 보기`와 `현재 위치로 이동`에 바로 접근할 수 있게 한다. 전체 경로를 본 뒤 현재 위치가 확인되면 내 위치로 돌아올 수 있어야 한다. [귀가 안내](../src/components/HomeGuide.tsx) · [지도](../src/components/KaKaoMap.tsx)
+
+### 검증 기준
+
+- [ ] `/?routeExample=1`에서 경로를 조회하는 동안 버튼과 지도 상태를 확인하고, 완료 후 `귀가 시작`을 사용할 수 있는지 확인한다.
+- [ ] `/?routeExample=1&routeError=1`에서 첫 요청이 실패한 뒤 입력이 유지되고 재시도가 성공하는지 확인한다.
+- [ ] `/?routeExample=1&facilityExample=1`에서 시설 목록·지도 마커의 강조와 주소 복사·스낵바를 확인한다. 실제 시설 조회에서는 로딩, 빈 결과, 조회 실패 표시를 확인한다.
+- [ ] 모바일에서 GPS 확인, 낮은 정확도, 재탐색 성공·실패와 전체 경로·현재 위치 전환을 확인한다. 기기의 동작 줄이기 설정에서도 선택과 진행 상태를 테두리나 텍스트로 구분할 수 있는지 확인한다.
+
+참고 자료는 [IBM Carbon 로딩](https://www.carbondesignsystem.com/building-blocks/core/patterns/loading), [Material Design 스낵바](https://m3.material.io/components/snackbar/overview), [Google Maps GPS 상태 안내](https://support.google.com/maps/answer/3273406?co=GENIE.Platform%3DiOS), [Apple 지도 전체 경로 보기](https://support.apple.com/ko-kr/guide/iphone/iph1b3553719/ios)다.
+
 ## 현재 사용자 흐름
 
 1. **출발지·도착지 설정**. 주소 또는 장소를 검색하거나 지도를 움직여 중앙 핀으로 선택한다. 주소·장소 검색은 먼저 온 결과부터 표시하고 정확히 일치하는 결과를 우선한다. 검색 결과를 선택하면 장소명과 주소를 바로 확인해 확정할 수 있다. 핀을 옮기면 새 주소를 조회한다. 현재 위치를 출발지로 사용할 수 있고, 확정 위치에는 색이 다른 ‘출발’·‘도착’ 라벨이 표시된다. [메인 화면](../src/pages/MainPage.tsx) · [주소·장소 검색](../src/hooks/useLocationSearch.ts) · [카카오맵](../src/components/KaKaoMap.tsx)
