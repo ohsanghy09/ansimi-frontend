@@ -1,21 +1,44 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ui-canvas: #edf1d6;
+  --color-ui-sage: #9dc08b;
+  --color-ui-accent: #609966;
+  --color-ui-ink: #40513b;
+  --color-ui-surface: #fbfcf5;
+  --color-ui-soft: #f2f5e7;
+  --color-ui-muted: #52654b;
+  --color-ui-border: #c9d6be;
+  --color-ui-control: #73876a;
+  --color-ui-skeleton: #dbe6ca;
+  --color-ui-pin-label: #293522;
+  --color-ui-soft-pressed: #e1ebd5;
+  --color-ui-ink-pressed: #31422d;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-ui-canvas);
+    color: var(--color-ui-ink);
+  }
+}
+
 .press-feedback {
   transition: background-color 120ms ease-out;
 }
 
 .press-feedback:enabled:not([aria-disabled="true"]):active {
-  background-color: var(--press-feedback-color, #102c28);
+  background-color: var(--press-feedback-color, var(--color-ui-ink-pressed));
   transition-duration: 0ms;
 }
 
 .location-confirmation {
-  --location-confirmation-color: #167553;
+  --location-confirmation-color: var(--color-ui-accent);
   position: relative;
 }
 
 .location-confirmation[data-location-type="end"] {
-  --location-confirmation-color: #305787;
+  --location-confirmation-color: var(--color-ui-ink);
 }
 
 .location-confirmation::before {

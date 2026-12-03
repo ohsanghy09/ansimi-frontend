@@ -148,7 +148,9 @@ function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation,
       if (!location) return []
       const label = type === 'start' ? '출발' : '도착'
       const content = document.createElement('span')
-      content.className = `location-confirmation pointer-events-none relative block whitespace-nowrap rounded-full border-2 border-white px-2.5 py-1 text-xs font-bold text-white shadow-md ${type === 'start' ? 'bg-[#167553] after:bg-[#167553]' : 'bg-[#305787] after:bg-[#305787]'} after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45`
+      content.className = `location-confirmation pointer-events-none relative block whitespace-nowrap rounded-full border-2 border-white px-2.5 py-1 text-xs font-bold shadow-md ${type === 'start'
+        ? 'bg-ui-sage text-ui-pin-label after:bg-ui-sage'
+        : 'bg-ui-ink text-white after:bg-ui-ink'} after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45`
       content.dataset.locationType = type
       content.textContent = label
       content.setAttribute('role', 'img')
@@ -247,22 +249,23 @@ function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation,
   }, [initialCityView, searchType, target, route, maps, serviceArea, fitArea])
 
   return (
-    <div className="relative isolate overflow-hidden rounded-lg border-2 border-gray-300">
+    <div className="relative isolate overflow-hidden rounded-lg border-2 border-ui-border">
       <div ref={containerRef} aria-label="위치 선택 지도" className="h-[50dvh] w-full" />
       {maps && serviceArea && !searchType && (
-        <button type="button" onClick={fitArea} className="absolute right-2 top-2 z-10 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#244569] shadow">
+        <button type="button" onClick={fitArea} className="absolute right-2 top-2 z-10 rounded-lg bg-ui-surface px-3 py-2 text-xs font-semibold text-[#244569] shadow">
           시범 권역 보기
         </button>
       )}
-      {!maps && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-[#EEF2E9] p-6 text-center text-sm text-[#183B36]">{error || '지도를 불러오고 있습니다…'}</p>}
+      {!maps && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-ui-canvas p-6 text-center text-sm text-ui-ink">{error || '지도를 불러오고 있습니다…'}</p>}
       {maps && searchType && <>
-        <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-white/95 p-3 text-center text-sm font-semibold text-[#183B36] shadow">
+        <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold text-ui-ink shadow">
           지도를 움직여 {searchType === 'start' ? '출발' : '도착'} 위치를 선택해주세요.
         </p>
         {/* 마커 끝은 지도 중심에 고정하고 지도만 움직입니다. */}
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
           <svg width="40" height="48" viewBox="0 0 40 48" className="drop-shadow-lg">
-            <path d="M20 47C16 40 2 27 2 19a18 18 0 1 1 36 0c0 8-14 21-18 28Z" fill={searchType === 'start' ? '#25A77A' : '#183B36'} stroke="white" strokeWidth="2" />
+            <path d="M20 47C16 40 2 27 2 19a18 18 0 1 1 36 0c0 8-14 21-18 28Z"
+              className={searchType === 'start' ? 'fill-ui-accent' : 'fill-ui-ink'} stroke="white" strokeWidth="2" />
             <circle cx="20" cy="19" r="6" fill="white" />
           </svg>
         </div>

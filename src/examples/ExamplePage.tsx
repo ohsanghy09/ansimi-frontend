@@ -266,39 +266,39 @@ function ExamplePage() {
   const label = mode === 'start' ? '출발지' : '도착지'
 
   return (
-    <div className="min-h-dvh bg-[#EEF2E9] p-4 text-[#183B36] sm:p-6">
+    <div className="min-h-dvh bg-ui-canvas p-4 text-ui-ink sm:p-6">
       <div className="mx-auto max-w-2xl space-y-4">
-        <header><p className="text-sm text-[#55786A]">위치 선택 예제</p><h1 className="mt-1 text-2xl font-bold">안심이</h1></header>
-        <section aria-label="출발지와 도착지" className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
+        <header><p className="text-sm text-ui-muted">위치 선택 예제</p><h1 className="mt-1 text-2xl font-bold">안심이</h1></header>
+        <section aria-label="출발지와 도착지" className="space-y-2 rounded-2xl bg-ui-surface p-4 shadow-sm">
           {(['start', 'end'] as const).map((key) => (
             <button key={key} type="button" disabled={!ready || !!error || mode === key}
               aria-pressed={mode === key} onClick={() => beginSelection(key)}
-              className={`flex min-h-16 w-full items-center gap-3 rounded-xl border-2 p-3 text-left disabled:cursor-default ${mode === key ? 'border-[#25A77A] bg-[#EDF8F2]' : 'border-transparent bg-[#F4F7F2]'}`}>
-              <span className={`h-3 w-3 shrink-0 rounded-full ${key === 'start' ? 'bg-[#25A77A]' : 'bg-[#183B36]'}`} />
+              className={`flex min-h-16 w-full items-center gap-3 rounded-xl border-2 p-3 text-left disabled:cursor-default ${mode === key ? 'border-ui-control bg-ui-sage/25' : 'border-transparent bg-ui-soft'}`}>
+              <span className={`h-3 w-3 shrink-0 rounded-full ${key === 'start' ? 'bg-ui-accent' : 'bg-ui-ink'}`} />
               <span className="shrink-0 text-sm font-semibold">{key === 'start' ? '출발' : '도착'}</span>
               <span className="text-sm">{locations[key]?.address ?? '눌러서 지도에서 위치 선택'}</span>
             </button>
           ))}
         </section>
         {mode && (
-          <section aria-label={`${label} 주소 및 장소 검색`} className="rounded-2xl bg-white p-4 shadow-sm">
+          <section aria-label={`${label} 주소 및 장소 검색`} className="rounded-2xl bg-ui-surface p-4 shadow-sm">
             <form onSubmit={(event) => { event.preventDefault(); search() }} className="flex gap-2">
               <label className="min-w-0 flex-1">
                 <span className="mb-2 block text-sm font-semibold">{label} 주소·장소 검색</span>
                 <input value={query} onChange={(event) => { resetSearch(); setQuery(event.target.value) }}
                   placeholder="예: 서울 중구 세종대로 110, 서울역" maxLength={100}
-                  className="min-h-12 w-full rounded-xl border border-[#CEDAD0] px-3 text-sm focus:outline-2 focus:outline-[#25A77A]" />
+                  className="min-h-12 w-full rounded-xl border border-ui-control px-3 text-sm focus:outline-2 focus:outline-ui-ink" />
               </label>
-              <button type="submit" disabled={searching} className="min-h-12 self-end rounded-xl bg-[#183B36] px-4 text-sm font-semibold text-white disabled:opacity-40">{searching ? '검색 중' : '검색'}</button>
+              <button type="submit" disabled={searching} className="min-h-12 self-end rounded-xl bg-ui-ink px-4 text-sm font-semibold text-white disabled:opacity-40">{searching ? '검색 중' : '검색'}</button>
             </form>
-            <p role="status" className="mt-2 text-sm text-[#55786A]">{searchMessage}</p>
+            <p role="status" className="mt-2 text-sm text-ui-muted">{searchMessage}</p>
             {searchResults.length > 0 && (
-              <ul aria-label="검색 결과" className="mt-2 max-h-52 overflow-y-auto divide-y divide-[#E0E8DD]">
+              <ul aria-label="검색 결과" className="mt-2 max-h-52 overflow-y-auto divide-y divide-ui-border">
                 {searchResults.map((result) => (
                   <li key={`${result.latitude},${result.longitude}`}>
-                    <button type="button" onClick={() => selectSearchResult(result)} className="min-h-16 w-full rounded-lg p-3 text-left hover:bg-[#F4F7F2]">
+                    <button type="button" onClick={() => selectSearchResult(result)} className="min-h-16 w-full rounded-lg p-3 text-left hover:bg-ui-soft">
                       <span className="block text-sm font-semibold">{result.name}</span>
-                      <span className="mt-1 block text-xs text-[#55786A]">{result.address}</span>
+                      <span className="mt-1 block text-xs text-ui-muted">{result.address}</span>
                     </button>
                   </li>
                 ))}
@@ -306,31 +306,32 @@ function ExamplePage() {
             )}
           </section>
         )}
-        <div className="relative isolate overflow-hidden rounded-2xl border border-[#CEDAD0] bg-[#E0E8DD]">
+        <div className="relative isolate overflow-hidden rounded-2xl border border-ui-control bg-ui-soft">
           <div ref={containerRef} className="h-[50dvh] min-h-72 w-full" aria-label="위치 선택 지도" />
-          {!ready && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-[#EEF2E9] p-6 text-center">{error || '지도를 불러오고 있습니다…'}</p>}
+          {!ready && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-ui-canvas p-6 text-center">{error || '지도를 불러오고 있습니다…'}</p>}
           {mode && <>
-            <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-white/95 p-3 text-center text-sm font-semibold shadow">지도를 움직여 {mode === 'start' ? '출발' : '도착'} 위치를 선택해주세요!</p>
+            <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold shadow">지도를 움직여 {mode === 'start' ? '출발' : '도착'} 위치를 선택해주세요!</p>
             {/* 마커 끝을 지도 중앙에 고정합니다. 지도만 움직입니다. */}
             <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
               <svg width="40" height="48" viewBox="0 0 40 48" className="drop-shadow-lg">
-                <path d="M20 47C16 40 2 27 2 19a18 18 0 1 1 36 0c0 8-14 21-18 28Z" fill={mode === 'start' ? '#25A77A' : '#183B36'} stroke="white" strokeWidth="2" />
+                <path d="M20 47C16 40 2 27 2 19a18 18 0 1 1 36 0c0 8-14 21-18 28Z"
+                  className={mode === 'start' ? 'fill-ui-accent' : 'fill-ui-ink'} stroke="white" strokeWidth="2" />
                 <circle cx="20" cy="19" r="6" fill="white" />
               </svg>
             </div>
           </>}
         </div>
         {mode ? (
-          <section aria-label={`${label} 확정`} className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-xs text-[#55786A]">선택 중인 {label}</p>
+          <section aria-label={`${label} 확정`} className="rounded-2xl bg-ui-surface p-4 shadow-sm">
+            <p className="text-xs text-ui-muted">선택 중인 {label}</p>
             <p role="status" className="mt-2 min-h-12 text-sm font-medium">{candidate?.address ?? message}</p>
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => { resetSearch(); setMode(null); setCandidate(null) }} className="min-h-12 rounded-xl bg-[#F0F3EE] px-5 font-semibold">취소</button>
-              <button type="button" disabled={!candidate} onClick={confirm} className="min-h-12 flex-1 rounded-xl bg-[#183B36] px-3 font-semibold text-white disabled:opacity-40">이 위치로 {label} 설정</button>
+              <button type="button" onClick={() => { resetSearch(); setMode(null); setCandidate(null) }} className="min-h-12 rounded-xl bg-ui-soft px-5 font-semibold">취소</button>
+              <button type="button" disabled={!candidate} onClick={confirm} className="min-h-12 flex-1 rounded-xl bg-ui-ink px-3 font-semibold text-white disabled:opacity-40">이 위치로 {label} 설정</button>
             </div>
           </section>
-        ) : <p role="status" className="text-center text-sm text-[#55786A]">출발 또는 도착 카드를 눌러 위치를 선택해보세요.</p>}
-        <p className="text-xs text-[#55786A]">지도 이동 또는 주소·장소 검색으로 위치를 선택하는 예제입니다. 경로 탐색은 포함하지 않습니다.</p>
+        ) : <p role="status" className="text-center text-sm text-ui-muted">출발 또는 도착 카드를 눌러 위치를 선택해보세요.</p>}
+        <p className="text-xs text-ui-muted">지도 이동 또는 주소·장소 검색으로 위치를 선택하는 예제입니다. 경로 탐색은 포함하지 않습니다.</p>
       </div>
     </div>
   )

@@ -27,11 +27,11 @@ function FacilitySummary({ facility, example, copyFailed, onCopyAddress }: {
   return <>
     <p className="mt-1 text-sm">{facilityTypes[facility.type].label}</p>
     <p className="mt-1 text-sm">{address || (example ? '예시 위치' : '주소 정보 없음')}</p>
-    {facility.distanceM !== undefined && <p className="mt-1 text-xs text-[#426459]">
+    {facility.distanceM !== undefined && <p className="mt-1 text-xs text-ui-muted">
       경로에서 약 {Math.round(facility.distanceM)}m
     </p>}
     {address && <button type="button" onClick={onCopyAddress}
-      className="press-feedback mt-2 min-h-10 rounded-lg border border-[#becdc3] bg-white px-3 text-sm font-semibold [--press-feedback-color:#E2EBE2]">
+      className="press-feedback mt-2 min-h-10 rounded-lg border border-ui-border bg-ui-surface px-3 text-sm font-semibold [--press-feedback-color:var(--color-ui-soft-pressed)]">
       주소 복사
     </button>}
     {copyFailed && <p role="alert" className="mt-2 text-sm text-[#9d3037]">
@@ -42,7 +42,7 @@ function FacilitySummary({ facility, example, copyFailed, onCopyAddress }: {
 
 function AddressCopySnackbar({ visible }: { visible: boolean }) {
   return <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center">
-    {visible && <p className="facility-fade-enter rounded-xl bg-[#183B36] px-4 py-3 text-sm font-semibold text-white shadow-lg">
+    {visible && <p className="facility-fade-enter rounded-xl bg-ui-ink px-4 py-3 text-sm font-semibold text-white shadow-lg">
       주소를 복사했어요
     </p>}
   </div>
@@ -55,7 +55,7 @@ function FacilityGroup({ type, facilities, onSelect }: {
 }) {
   const { icon, label } = facilityTypes[type]
 
-  return <div className="space-y-2 border-t border-[#dbe5dc] pt-3">
+  return <div className="space-y-2 border-t border-ui-border pt-3">
     <h3 className="flex items-center gap-2 text-sm font-semibold">
       <img src={icon} alt="" className="size-5" />
       {label} {facilities.length}곳
@@ -63,10 +63,10 @@ function FacilityGroup({ type, facilities, onSelect }: {
     <ul className="space-y-1">
       {facilities.map((facility) => <li key={facility.id}>
         <button type="button"
-          className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2 text-left text-sm hover:bg-[#f0f5ef]"
+          className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2 text-left text-sm hover:bg-ui-soft"
           onClick={() => onSelect(facility)}>
           <span className="min-w-0 wrap-break-word">{facility.name}</span>
-          {facility.distanceM !== undefined && <span className="shrink-0 text-xs text-[#426459]">
+          {facility.distanceM !== undefined && <span className="shrink-0 text-xs text-ui-muted">
             경로에서 약 {Math.round(facility.distanceM)}m
           </span>}
         </button>
@@ -150,7 +150,7 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     anchor.className = 'pointer-events-none relative block size-0'
     anchor.setAttribute('aria-hidden', 'true')
     const ring = document.createElement('span')
-    ring.className = 'pointer-events-none absolute top-0 left-0 size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#167553]'
+    ring.className = 'pointer-events-none absolute top-0 left-0 size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ui-accent'
     anchor.append(ring)
     const highlight = new maps.CustomOverlay({
       map, content: anchor, position: new maps.LatLng(latitude, longitude),
@@ -192,12 +192,12 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     }
   }
 
-  const filterClass = 'flex items-center gap-1 rounded-full border border-[#becdc3] px-2.5 py-1.5 text-xs font-semibold hover:bg-[#f0f5ef] aria-pressed:border-[#183B36] aria-pressed:bg-[#183B36] aria-pressed:text-white'
+  const filterClass = 'flex items-center gap-1 rounded-full border border-ui-border px-2.5 py-1.5 text-xs font-semibold hover:bg-ui-soft aria-pressed:border-ui-ink aria-pressed:bg-ui-ink aria-pressed:text-white'
 
-  return <section aria-label="경로 주변 시설" className="flex h-[clamp(260px,42dvh,360px)] flex-col gap-3 rounded-xl bg-white p-4 text-[#183B36]">
+  return <section aria-label="경로 주변 시설" className="flex h-[clamp(260px,42dvh,360px)] flex-col gap-3 rounded-xl bg-ui-surface p-4 text-ui-ink">
     <div className="flex shrink-0 items-baseline justify-between gap-2">
       <h2 className="text-sm font-semibold">{example ? '개발용 예시 안전시설' : '경로 주변 시설'}</h2>
-      {!example && <p className="text-xs text-[#426459]">경로에서 {FACILITY_DISTANCE_M}m 이내</p>}
+      {!example && <p className="text-xs text-ui-muted">경로에서 {FACILITY_DISTANCE_M}m 이내</p>}
     </div>
     {!!facilities?.length && <div role="group" aria-label="시설 유형 필터" className="flex shrink-0 flex-wrap gap-2">
       <button type="button" aria-pressed={filter === 'all'} className={filterClass} onClick={() => selectFilter('all')}>
@@ -210,13 +210,13 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
       </button>)}
     </div>}
     <div ref={body} role="region" aria-label={selected ? '시설 상세' : '시설 목록'} tabIndex={0}
-      className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-sm pr-2 focus-visible:outline-2 focus-visible:outline-[#426459]">
-      {selected ? <div key={selected.id} className="facility-fade-enter flex items-start justify-between gap-3 rounded-lg bg-[#EEF2E9] p-3">
+      className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-sm pr-2 focus-visible:outline-2 focus-visible:outline-ui-ink">
+      {selected ? <div key={selected.id} className="facility-fade-enter flex items-start justify-between gap-3 rounded-lg bg-ui-soft p-3">
         <div className="min-w-0 wrap-break-word">
           <h3 aria-live="polite" className="font-semibold">{selected.name}</h3>
           <FacilitySummary facility={selected} example={example} copyFailed={copyFailed} onCopyAddress={copyAddress} />
         </div>
-        <button type="button" className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-semibold" onClick={() => {
+        <button type="button" className="shrink-0 rounded-lg bg-ui-surface px-3 py-2 text-sm font-semibold" onClick={() => {
           body.current?.focus({ preventScroll: true })
           setSelection(null)
         }}>
@@ -224,12 +224,12 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
         </button>
       </div> : <>
         {!result && <>
-          <p role="status" className="text-sm text-[#426459]">주변 시설을 찾고 있어요</p>
+          <p role="status" className="text-sm text-ui-muted">주변 시설을 찾고 있어요</p>
           <ul aria-hidden="true" className="space-y-2 motion-safe:animate-pulse">
-            {[1, 2, 3].map((row) => <li key={row} className="flex items-center gap-3 rounded-lg bg-[#F4F7F2] px-3 py-2">
-              <span className="size-6 shrink-0 rounded-full bg-[#DFE8DF]" />
-              <span className="h-3 min-w-0 flex-1 rounded-full bg-[#DFE8DF]" />
-              <span className="h-2.5 w-12 shrink-0 rounded-full bg-[#DFE8DF]" />
+            {[1, 2, 3].map((row) => <li key={row} className="flex items-center gap-3 rounded-lg bg-ui-soft px-3 py-2">
+              <span className="size-6 shrink-0 rounded-full bg-ui-skeleton" />
+              <span className="h-3 min-w-0 flex-1 rounded-full bg-ui-skeleton" />
+              <span className="h-2.5 w-12 shrink-0 rounded-full bg-ui-skeleton" />
             </li>)}
           </ul>
         </>}
@@ -249,7 +249,7 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
       </>}
     </div>
     <dialog ref={dialog} aria-labelledby={dialogTitleId}
-      className="facility-dialog fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 text-[#183B36] shadow-xl backdrop:bg-black/30 sm:inset-y-0 sm:my-auto sm:w-11/12 sm:rounded-2xl"
+      className="facility-dialog fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-ui-surface p-5 text-ui-ink shadow-xl backdrop:bg-black/30 sm:inset-y-0 sm:my-auto sm:w-11/12 sm:rounded-2xl"
       onCancel={(event) => {
         event.preventDefault()
         setSelection(null)
@@ -259,7 +259,7 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
           {mapFacility && <img src={facilityTypes[mapFacility.type].icon} alt="" className="size-8 shrink-0" />}
           <h2 id={dialogTitleId} className="wrap-break-word text-lg font-semibold">{mapFacility?.name ?? '시설 상세'}</h2>
         </div>
-        <button type="button" className="min-h-10 shrink-0 rounded-lg bg-[#EEF2E9] px-3 text-sm font-semibold"
+        <button type="button" className="min-h-10 shrink-0 rounded-lg bg-ui-soft px-3 text-sm font-semibold"
           onClick={() => setSelection(null)}>닫기</button>
       </div>
       {mapFacility && <div className="mt-3 wrap-break-word">
