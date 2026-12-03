@@ -21,6 +21,7 @@ type Bounds = { extend(position: LatLng): void }
 export type MapInstance = {
   getCenter(): LatLng
   setCenter(position: LatLng): void
+  jump(position: LatLng, level: number): void
   setBounds(bounds: Bounds, top?: number, right?: number, bottom?: number, left?: number): void
 }
 type ShapeOptions = {

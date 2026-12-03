@@ -1,5 +1,5 @@
 // 역할: 지도 이동과 중심 주소 조회, 선택 안내 및 후보·확정 마커를 표시합니다.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadKakaoMaps } from '../lib/kakaoMaps'
 import type { KakaoMaps, MapInstance } from '../lib/kakaoMaps'
 import type { Location, LocationType, SelectedLocations } from '../types/location'
@@ -15,13 +15,14 @@ type KaKaoMapProps = {
   highlightedLocation?: LocationType
   serviceArea?: ServiceArea | null
   initialCityView?: boolean
+  showGuideControls?: boolean
   route?: RecommendedRoute | null
   currentPosition?: Location
   onCandidateChange?: (location: Location | null) => void
   onMessageChange?: (message: string) => void
 }
 
-function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation, serviceArea, initialCityView, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
+function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation, serviceArea, initialCityView, showGuideControls, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapInstance | null>(null)
   const confirmedMarkerContents = useRef<Partial<Record<LocationType, HTMLSpanElement>>>({})
@@ -196,23 +197,41 @@ function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation,
     return () => polygons.forEach((polygon) => polygon.setMap(null))
   }, [maps, serviceArea])
 
-  useEffect(() => {
-    const map = mapRef.current
-    if (!maps || !map || !route) return
+  const routeDrawing = useMemo(() => {
+    if (!maps || !route) return null
     const bounds = new maps.LatLngBounds()
     const paths = route.lines.map(({ level, path }) => ({ path, color: riskStyles[level].color, zIndex: 3 }))
     if (route.navigation) paths.unshift({ path: route.navigation.path, color: unassessedRouteColor, zIndex: 2 })
-    if (!paths.length) return
-    const lines = paths.map(({ path, color, zIndex }) => {
+    const lines = paths.filter(({ path }) => path.length > 0).map(({ path, color, zIndex }) => {
       const points = path.map(([lng, lat]) => new maps.LatLng(lat, lng))
       points.forEach((point) => bounds.extend(point))
-      return new maps.Polyline({ map, path: points, strokeWeight: 6,
-        strokeColor: color, strokeOpacity: 1, zIndex })
+      return { path: points, strokeColor: color, zIndex }
     })
-    if (!searchType) map.setBounds(bounds, 32, 32, 32, 32)
-    return () => lines.forEach((line) => line.setMap(null))
-  }, [maps, route, searchType])
+    return lines.length ? { bounds, lines } : null
+  }, [maps, route])
 
+  const fitRoute = useCallback(() => {
+    const map = mapRef.current
+    if (!map || !routeDrawing) return
+    map.setBounds(routeDrawing.bounds, showGuideControls ? 72 : 32, 32, 32, 32)
+  }, [routeDrawing, showGuideControls])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!maps || !map || !routeDrawing) return
+    const lines = routeDrawing.lines.map((line) => new maps.Polyline({ ...line, map, strokeWeight: 6, strokeOpacity: 1 }))
+    return () => lines.forEach((line) => line.setMap(null))
+  }, [maps, routeDrawing])
+
+  useEffect(() => {
+    if (!searchType) fitRoute()
+  }, [fitRoute, searchType])
+
+  function moveToCurrentPosition() {
+    const map = mapRef.current
+    if (!maps || !map || !currentPosition) return
+    map.jump(new maps.LatLng(currentPosition.latitude, currentPosition.longitude), 3)
+  }
 
   const fitArea = useCallback(() => {
     const map = mapRef.current
@@ -248,11 +267,23 @@ function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation,
     }
   }, [initialCityView, searchType, target, route, maps, serviceArea, fitArea])
 
+  const guideControlClass = 'press-feedback pointer-events-auto min-h-11 rounded-lg bg-ui-surface px-3 text-xs font-semibold text-ui-ink shadow disabled:cursor-not-allowed disabled:bg-ui-soft disabled:text-ui-muted [--press-feedback-color:var(--color-ui-soft-pressed)]'
+
   return (
     <div className="relative isolate overflow-hidden rounded-lg border-2 border-ui-border">
-      <div ref={containerRef} aria-label="위치 선택 지도" className="h-[50dvh] w-full" />
+      <div ref={containerRef} aria-label={showGuideControls ? '귀가 안내 지도' : '위치 선택 지도'} className="h-[50dvh] w-full" />
+      {maps && showGuideControls && <div role="group" aria-label="귀가 안내 지도 보기"
+        className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap justify-end gap-2">
+        <button type="button" className={guideControlClass} disabled={!routeDrawing} onClick={fitRoute}>
+          전체 경로 보기
+        </button>
+        <button type="button" className={guideControlClass} disabled={!currentPosition} onClick={moveToCurrentPosition}>
+          현재 위치로 이동
+        </button>
+      </div>}
       {maps && serviceArea && !searchType && (
-        <button type="button" onClick={fitArea} className="absolute right-2 top-2 z-10 rounded-lg bg-ui-surface px-3 py-2 text-xs font-semibold text-[#244569] shadow">
+        <button type="button" onClick={fitArea}
+          className={`absolute right-2 z-10 rounded-lg bg-ui-surface px-3 py-2 text-xs font-semibold text-[#244569] shadow ${showGuideControls ? 'bottom-6' : 'top-2'}`}>
           시범 권역 보기
         </button>
       )}

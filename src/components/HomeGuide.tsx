@@ -26,7 +26,6 @@ type HomeGuideProps = {
 type RerouteStatus = 'idle' | 'loading' | 'failed'
 
 export default function HomeGuide({ route, locations, serviceArea, facilityPanel, onMapReady, storageMessage, onEnd, onArrive, onRouteChange }: HomeGuideProps) {
-  const [target, setTarget] = useState<Location | null>(null)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [rerouteStatus, setRerouteStatus] = useState<RerouteStatus>('idle')
   const [facilityMap, setFacilityMap] = useState<{ maps: KakaoMaps; map: MapInstance } | null>(null)
@@ -169,12 +168,11 @@ export default function HomeGuide({ route, locations, serviceArea, facilityPanel
             <p className="mt-1 text-ui-muted">남은 경로 약 {Math.round(progress.remaining)} m</p>
           </div>}
         </section>
-        <KaKaoMap target={target} locations={locations} currentPosition={fix?.location} serviceArea={serviceArea} route={route} onReady={handleMapReady} />
+        <KaKaoMap showGuideControls locations={locations} currentPosition={fix?.location}
+          serviceArea={serviceArea} route={route} onReady={handleMapReady} />
         <div className="rounded-2xl bg-ui-surface p-4">
           <p className="text-sm font-semibold">전체 {route.distanceM.toLocaleString('ko-KR')} m · 약 {route.durationMin}분</p>
           {!route.lines.length && <p className="mt-1 text-sm text-ui-muted">일반 도보 안내 · 위험도 평가 데이터 없음</p>}
-          {fix && !error && <button type="button" className="mt-3 rounded-lg bg-ui-sage/30 px-3 py-2 text-sm font-semibold"
-            onClick={() => setTarget({ ...fix.location })}>현재 위치로 이동</button>}
         </div>
         {facilityPanel.visible && facilityMap && <FacilityDetails panel={facilityPanel} {...facilityMap} />}
       </div>
