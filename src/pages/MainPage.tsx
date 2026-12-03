@@ -24,6 +24,7 @@ function MainPage () {
     const [searchType, setSearchType] = useState<LocationType | null>(null)
     const [facilityMap, setFacilityMap] = useState<MapInstance | null>(null)
     const [locations, setLocations] = useState<SelectedLocations>({ start: null, end: null })
+    const [locationConfirmation, setLocationConfirmation] = useState<{ type: LocationType } | null>(null)
     const [candidate, setCandidate] = useState<Location | null>(null)
     const [candidateMessage, setCandidateMessage] = useState('')
     const [maps, setMaps] = useState<KakaoMaps | null>(null)
@@ -63,6 +64,12 @@ function MainPage () {
 
     useEffect(() => () => routeRequest.current?.abort(), [])
     useEffect(() => () => { positionRequest.current += 1 }, [])
+
+    useEffect(() => {
+        if (!locationConfirmation) return
+        const timer = window.setTimeout(() => setLocationConfirmation(null), 600)
+        return () => window.clearTimeout(timer)
+    }, [locationConfirmation])
 
     function clearRoute() {
         routeRequest.current?.abort()
@@ -132,10 +139,15 @@ function MainPage () {
         setMapTarget(result)
     }
 
+    function updateConfirmedLocation(type: LocationType, location: Location) {
+        clearRoute()
+        setLocations((previous) => ({ ...previous, [type]: location }))
+        setLocationConfirmation({ type })
+    }
+
     function confirmLocation() {
         if (!searchType || !candidate) return
-        clearRoute()
-        setLocations((previous) => ({ ...previous, [searchType]: candidate }))
+        updateConfirmedLocation(searchType, candidate)
         cancelSelection()
     }
 
@@ -151,8 +163,7 @@ function MainPage () {
         navigator.geolocation.getCurrentPosition((position) => {
             if (request !== positionRequest.current) return
             const { location } = toPositionFix(position)
-            clearRoute()
-            setLocations((previous) => ({ ...previous, start: location }))
+            updateConfirmedLocation('start', location)
             setMapTarget(location)
             setLocating(false)
         }, (reason) => {
@@ -247,7 +258,7 @@ function MainPage () {
             {storageMessage && <p role="status" className="mb-5 text-sm text-[#426459]">{storageMessage}</p>}
 
             {/* 화면 상단 카드 컴포넌트*/}
-            <LocationCard searchType={searchType} locations={locations} onSelect={selectLocation} />
+            <LocationCard searchType={searchType} locations={locations} highlightedLocation={locationConfirmation?.type} onSelect={selectLocation} />
 
             {!searchType && <div className="mt-3">
                 <button type="button" onClick={usePositionAsStart} disabled={locating}
@@ -281,7 +292,8 @@ function MainPage () {
             {/* 카카오맵 컴포넌트*/}
             <div className="mt-6">
                 <KaKaoMap target={mapTarget} onReady={handleMapReady}
-                    searchType={searchType} locations={locations} initialCityView serviceArea={area} route={route}
+                    searchType={searchType} locations={locations} highlightedLocation={locationConfirmation?.type}
+                    initialCityView serviceArea={area} route={route}
                     onCandidateChange={setCandidate} onMessageChange={setCandidateMessage} />
                 {area && maps && <p className="mt-2 flex items-center gap-2 text-xs font-medium text-[#244569]">
                     <span aria-hidden="true" className="size-3 rounded-sm border border-[#305787] bg-[#5284be]/20" />

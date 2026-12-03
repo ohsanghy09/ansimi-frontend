@@ -12,6 +12,7 @@ type KaKaoMapProps = {
   onReady?: (maps: KakaoMaps, map: MapInstance) => void
   searchType?: LocationType | null
   locations?: SelectedLocations
+  highlightedLocation?: LocationType
   serviceArea?: ServiceArea | null
   initialCityView?: boolean
   route?: RecommendedRoute | null
@@ -20,9 +21,10 @@ type KaKaoMapProps = {
   onMessageChange?: (message: string) => void
 }
 
-function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initialCityView, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
+function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation, serviceArea, initialCityView, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapInstance | null>(null)
+  const confirmedMarkerContents = useRef<Partial<Record<LocationType, HTMLSpanElement>>>({})
   const initialAreaFitHandled = useRef(false)
   const [maps, setMaps] = useState<KakaoMaps | null>(null)
   const [error, setError] = useState('')
@@ -146,17 +148,28 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initial
       if (!location) return []
       const label = type === 'start' ? '출발' : '도착'
       const content = document.createElement('span')
-      content.className = `pointer-events-none relative block whitespace-nowrap rounded-full border-2 border-white px-2.5 py-1 text-xs font-bold text-white shadow-md ${type === 'start' ? 'bg-[#167553] after:bg-[#167553]' : 'bg-[#305787] after:bg-[#305787]'} after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45`
+      content.className = `location-confirmation pointer-events-none relative block whitespace-nowrap rounded-full border-2 border-white px-2.5 py-1 text-xs font-bold text-white shadow-md ${type === 'start' ? 'bg-[#167553] after:bg-[#167553]' : 'bg-[#305787] after:bg-[#305787]'} after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45`
+      content.dataset.locationType = type
       content.textContent = label
       content.setAttribute('role', 'img')
       content.setAttribute('aria-label', `${label} ${location.name || location.address}`)
+      confirmedMarkerContents.current[type] = content
       return [new maps.CustomOverlay({ map, content,
         position: new maps.LatLng(location.latitude, location.longitude),
         xAnchor: 0.5, yAnchor: 1, zIndex: 4,
       })]
     })
-    return () => markers.forEach((marker) => marker.setMap(null))
+    return () => {
+      markers.forEach((marker) => marker.setMap(null))
+      confirmedMarkerContents.current = {}
+    }
   }, [maps, locations])
+
+  useEffect(() => {
+    for (const type of ['start', 'end'] as const) {
+      confirmedMarkerContents.current[type]?.toggleAttribute('data-location-highlighted', highlightedLocation === type)
+    }
+  }, [maps, locations, highlightedLocation])
 
   useEffect(() => {
     const map = mapRef.current

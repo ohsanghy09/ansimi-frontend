@@ -9,8 +9,34 @@
   transition-duration: 0ms;
 }
 
+.location-confirmation {
+  --location-confirmation-color: #167553;
+  position: relative;
+}
+
+.location-confirmation[data-location-type="end"] {
+  --location-confirmation-color: #305787;
+}
+
+.location-confirmation::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--location-confirmation-color) 65%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
+}
+
+.location-confirmation[data-location-highlighted]::before {
+  opacity: 1;
+  transition-duration: 0ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .press-feedback {
+  .press-feedback,
+  .location-confirmation::before {
     transition: none;
   }
 }
