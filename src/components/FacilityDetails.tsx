@@ -154,13 +154,27 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
           목록으로
         </button>
       </div> : <>
-        {!result && <p role="status" className="text-sm">주변 시설을 찾고 있습니다…</p>}
+        {!result && <>
+          <p role="status" className="text-sm text-[#426459]">주변 시설을 찾고 있어요</p>
+          <ul aria-hidden="true" className="space-y-2 motion-safe:animate-pulse">
+            {[1, 2, 3].map((row) => <li key={row} className="flex items-center gap-3 rounded-lg bg-[#F4F7F2] px-3 py-2">
+              <span className="size-6 shrink-0 rounded-full bg-[#DFE8DF]" />
+              <span className="h-3 min-w-0 flex-1 rounded-full bg-[#DFE8DF]" />
+              <span className="h-2.5 w-12 shrink-0 rounded-full bg-[#DFE8DF]" />
+            </li>)}
+          </ul>
+        </>}
         {result?.incomplete && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <p role="status" className="text-[#9d3037]">{result.successful ? '일부 시설 정보를 확인하지 못했습니다.' : '시설 조회에 실패했습니다.'}</p>
-          <button type="button" className="font-semibold underline" onClick={retry}>시설 다시 찾기</button>
+          <p role="status" className="text-[#9d3037]">{result.successful ? '일부 시설만 확인했어요.' : '주변 시설을 불러오지 못했어요.'}</p>
+          <button type="button" className="font-semibold underline" onClick={() => {
+            body.current?.focus({ preventScroll: true })
+            retry()
+          }}>시설 다시 찾기</button>
         </div>}
-        {result && !result.incomplete && !facilities?.length && <p role="status" className="text-sm">경로 주변에 표시할 시설이 없습니다.</p>}
-        {!!facilities?.length && !visibleFacilities?.length && <p role="status" className="text-sm">선택한 유형의 시설이 없습니다.</p>}
+        {result && !result.incomplete && !facilities?.length && <p role="status" className="text-sm">경로 주변에 표시할 시설이 없어요.</p>}
+        {filter !== 'all' && !!facilities?.length && !visibleFacilities?.length && <p role="status" className="text-sm">
+          {result?.incomplete ? '현재 확인한 시설 중 ' : '경로 주변에 '}{facilityTypes[filter].label} 검색 결과가 없어요.
+        </p>}
         {groups.map(({ type, facilities }) => (filter === 'all' || filter === type) && !!facilities.length &&
           <FacilityGroup key={type} type={type} facilities={facilities} onSelect={selectFromList} />)}
       </>}
