@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ui-canvas: #edf1d6;
+  --color-ui-canvas: #f3f6ec;
   --color-ui-sage: #9dc08b;
   --color-ui-accent: #609966;
   --color-ui-ink: #40513b;
-  --color-ui-surface: #fbfcf5;
-  --color-ui-soft: #f2f5e7;
+  --color-ui-surface: #fcfdf9;
+  --color-ui-soft: #eff3ea;
   --color-ui-muted: #52654b;
   --color-ui-border: #c9d6be;
   --color-ui-control: #73876a;
