@@ -4,7 +4,7 @@
   transition: background-color 120ms ease-out;
 }
 
-.press-feedback:enabled:active {
+.press-feedback:enabled:not([aria-disabled="true"]):active {
   background-color: var(--press-feedback-color, #102c28);
   transition-duration: 0ms;
 }
