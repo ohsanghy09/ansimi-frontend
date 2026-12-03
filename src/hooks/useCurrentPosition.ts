@@ -61,7 +61,7 @@ export function useCurrentPosition(onFix: (fix: PositionFix | null) => void, max
         if (active !== generation) return
         window.clearTimeout(timeout)
         clearFix()
-        setError(positionError(reason))
+        setError(reason.code === 1 ? '귀가 안내를 받으려면 브라우저에서 위치 권한을 허용해주세요.' : positionError(reason))
       }, positionOptions)
     }
     function suspendWatch() {

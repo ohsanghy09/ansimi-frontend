@@ -1,5 +1,5 @@
 // 역할: 지도 이동과 중심 주소 조회, 선택 안내 및 후보·확정 마커를 표시합니다.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadKakaoMaps } from '../lib/kakaoMaps'
 import type { KakaoMaps, MapInstance } from '../lib/kakaoMaps'
 import type { Location, LocationType, SelectedLocations } from '../types/location'
@@ -12,17 +12,20 @@ type KaKaoMapProps = {
   onReady?: (maps: KakaoMaps, map: MapInstance) => void
   searchType?: LocationType | null
   locations?: SelectedLocations
+  highlightedLocation?: LocationType
   serviceArea?: ServiceArea | null
   initialCityView?: boolean
+  showGuideControls?: boolean
   route?: RecommendedRoute | null
   currentPosition?: Location
   onCandidateChange?: (location: Location | null) => void
   onMessageChange?: (message: string) => void
 }
 
-function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initialCityView, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
+function KaKaoMap({ target, onReady, searchType, locations, highlightedLocation, serviceArea, initialCityView, showGuideControls, route, currentPosition, onCandidateChange, onMessageChange }: KaKaoMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapInstance | null>(null)
+  const confirmedMarkerContents = useRef<Partial<Record<LocationType, HTMLSpanElement>>>({})
   const initialAreaFitHandled = useRef(false)
   const [maps, setMaps] = useState<KakaoMaps | null>(null)
   const [error, setError] = useState('')
@@ -146,17 +149,30 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initial
       if (!location) return []
       const label = type === 'start' ? '출발' : '도착'
       const content = document.createElement('span')
-      content.className = `pointer-events-none relative block whitespace-nowrap rounded-full border-2 border-white px-2.5 py-1 text-xs font-bold text-white shadow-md ${type === 'start' ? 'bg-[#167553] after:bg-[#167553]' : 'bg-[#305787] after:bg-[#305787]'} after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45`
+      content.className = `location-confirmation pointer-events-none relative block whitespace-nowrap rounded-full border-2 border-white px-2.5 py-1 text-xs font-bold shadow-md ${type === 'start'
+        ? 'bg-ui-sage text-ui-pin-label after:bg-ui-sage'
+        : 'bg-ui-ink text-white after:bg-ui-ink'} after:absolute after:-bottom-1 after:left-1/2 after:size-2 after:-translate-x-1/2 after:rotate-45`
+      content.dataset.locationType = type
       content.textContent = label
       content.setAttribute('role', 'img')
       content.setAttribute('aria-label', `${label} ${location.name || location.address}`)
+      confirmedMarkerContents.current[type] = content
       return [new maps.CustomOverlay({ map, content,
         position: new maps.LatLng(location.latitude, location.longitude),
         xAnchor: 0.5, yAnchor: 1, zIndex: 4,
       })]
     })
-    return () => markers.forEach((marker) => marker.setMap(null))
+    return () => {
+      markers.forEach((marker) => marker.setMap(null))
+      confirmedMarkerContents.current = {}
+    }
   }, [maps, locations])
+
+  useEffect(() => {
+    for (const type of ['start', 'end'] as const) {
+      confirmedMarkerContents.current[type]?.toggleAttribute('data-location-highlighted', highlightedLocation === type)
+    }
+  }, [maps, locations, highlightedLocation])
 
   useEffect(() => {
     const map = mapRef.current
@@ -181,23 +197,41 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initial
     return () => polygons.forEach((polygon) => polygon.setMap(null))
   }, [maps, serviceArea])
 
-  useEffect(() => {
-    const map = mapRef.current
-    if (!maps || !map || !route) return
+  const routeDrawing = useMemo(() => {
+    if (!maps || !route) return null
     const bounds = new maps.LatLngBounds()
     const paths = route.lines.map(({ level, path }) => ({ path, color: riskStyles[level].color, zIndex: 3 }))
     if (route.navigation) paths.unshift({ path: route.navigation.path, color: unassessedRouteColor, zIndex: 2 })
-    if (!paths.length) return
-    const lines = paths.map(({ path, color, zIndex }) => {
+    const lines = paths.filter(({ path }) => path.length > 0).map(({ path, color, zIndex }) => {
       const points = path.map(([lng, lat]) => new maps.LatLng(lat, lng))
       points.forEach((point) => bounds.extend(point))
-      return new maps.Polyline({ map, path: points, strokeWeight: 6,
-        strokeColor: color, strokeOpacity: 1, zIndex })
+      return { path: points, strokeColor: color, zIndex }
     })
-    if (!searchType) map.setBounds(bounds, 32, 32, 32, 32)
-    return () => lines.forEach((line) => line.setMap(null))
-  }, [maps, route, searchType])
+    return lines.length ? { bounds, lines } : null
+  }, [maps, route])
 
+  const fitRoute = useCallback(() => {
+    const map = mapRef.current
+    if (!map || !routeDrawing) return
+    map.setBounds(routeDrawing.bounds, showGuideControls ? 72 : 32, 32, 32, 32)
+  }, [routeDrawing, showGuideControls])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!maps || !map || !routeDrawing) return
+    const lines = routeDrawing.lines.map((line) => new maps.Polyline({ ...line, map, strokeWeight: 6, strokeOpacity: 1 }))
+    return () => lines.forEach((line) => line.setMap(null))
+  }, [maps, routeDrawing])
+
+  useEffect(() => {
+    if (!searchType) fitRoute()
+  }, [fitRoute, searchType])
+
+  function moveToCurrentPosition() {
+    const map = mapRef.current
+    if (!maps || !map || !currentPosition) return
+    map.jump(new maps.LatLng(currentPosition.latitude, currentPosition.longitude), 3)
+  }
 
   const fitArea = useCallback(() => {
     const map = mapRef.current
@@ -233,23 +267,37 @@ function KaKaoMap({ target, onReady, searchType, locations, serviceArea, initial
     }
   }, [initialCityView, searchType, target, route, maps, serviceArea, fitArea])
 
+  const guideControlClass = 'group pointer-events-auto inline-flex min-h-11 items-center rounded-lg text-xs font-semibold text-ui-ink shadow-none disabled:cursor-not-allowed'
+  const guideControlLabelClass = 'button-surface inline-flex min-h-9 items-center rounded-lg bg-ui-surface px-2.5 group-disabled:bg-ui-soft group-disabled:text-ui-muted'
+
   return (
-    <div className="relative isolate overflow-hidden rounded-lg border-2 border-gray-300">
-      <div ref={containerRef} aria-label="위치 선택 지도" className="h-[50dvh] w-full" />
+    <div className="relative isolate overflow-hidden rounded-lg border-2 border-ui-border shadow-ui-card">
+      <div ref={containerRef} data-map-canvas aria-label={showGuideControls ? '귀가 안내 지도' : '위치 선택 지도'} className="h-[50dvh] w-full" />
+      {maps && showGuideControls && <div role="group" aria-label="귀가 안내 지도 보기"
+        className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap justify-end gap-2">
+        <button type="button" className={guideControlClass} disabled={!routeDrawing} onClick={fitRoute}>
+          <span className={guideControlLabelClass}>전체 경로 보기</span>
+        </button>
+        <button type="button" className={guideControlClass} disabled={!currentPosition} onClick={moveToCurrentPosition}>
+          <span className={guideControlLabelClass}>현재 위치로 이동</span>
+        </button>
+      </div>}
       {maps && serviceArea && !searchType && (
-        <button type="button" onClick={fitArea} className="absolute right-2 top-2 z-10 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#244569] shadow">
+        <button type="button" onClick={fitArea}
+          className={`absolute right-2 z-10 rounded-lg bg-ui-surface px-3 py-2 text-xs font-semibold text-[#244569] ${showGuideControls ? 'bottom-6' : 'top-2'}`}>
           시범 권역 보기
         </button>
       )}
-      {!maps && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-[#EEF2E9] p-6 text-center text-sm text-[#183B36]">{error || '지도를 불러오고 있습니다…'}</p>}
+      {!maps && <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-ui-canvas p-6 text-center text-sm text-ui-ink">{error || '지도를 불러오고 있습니다…'}</p>}
       {maps && searchType && <>
-        <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-white/95 p-3 text-center text-sm font-semibold text-[#183B36] shadow">
+        <p className="pointer-events-none absolute inset-x-3 top-3 z-10 rounded-xl bg-ui-surface/95 p-3 text-center text-sm font-semibold text-ui-ink shadow-ui-card">
           지도를 움직여 {searchType === 'start' ? '출발' : '도착'} 위치를 선택해주세요.
         </p>
         {/* 마커 끝은 지도 중심에 고정하고 지도만 움직입니다. */}
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-full">
           <svg width="40" height="48" viewBox="0 0 40 48" className="drop-shadow-lg">
-            <path d="M20 47C16 40 2 27 2 19a18 18 0 1 1 36 0c0 8-14 21-18 28Z" fill={searchType === 'start' ? '#25A77A' : '#183B36'} stroke="white" strokeWidth="2" />
+            <path d="M20 47C16 40 2 27 2 19a18 18 0 1 1 36 0c0 8-14 21-18 28Z"
+              className={searchType === 'start' ? 'fill-ui-accent' : 'fill-ui-ink'} stroke="white" strokeWidth="2" />
             <circle cx="20" cy="19" r="6" fill="white" />
           </svg>
         </div>
