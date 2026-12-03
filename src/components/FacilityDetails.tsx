@@ -11,7 +11,7 @@ type FacilityDetailsProps = {
   panel: FacilityPanel
 }
 
-type FacilitySelection = { list: Facility[]; facility: Facility }
+type FacilitySelection = { list: Facility[]; facility: Facility; source: 'list' | 'map' }
 
 const facilityOrder = Object.keys(facilityTypes) as FacilityType[]
 
@@ -57,9 +57,10 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
   const facilities = result?.facilities
   const [filter, setFilter] = useState<FacilityType | 'all'>('all')
   const [selection, setSelection] = useState<FacilitySelection | null>(null)
-  const [mapSelection, setMapSelection] = useState<FacilitySelection | null>(null)
-  const selected = selection && selection.list === facilities ? selection.facility : null
-  const mapFacility = mapSelection && mapSelection.list === facilities ? mapSelection.facility : null
+  const activeSelection = selection?.list === facilities ? selection : null
+  const selected = activeSelection?.source === 'list' ? activeSelection.facility : null
+  const mapFacility = activeSelection?.source === 'map' ? activeSelection.facility : null
+  const highlightedFacility = activeSelection?.facility
   const body = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const dialogTitleId = useId()
@@ -70,7 +71,9 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
   })), [facilities])
   const visibleFacilities = filter === 'all' ? facilities : groups.find(({ type }) => type === filter)?.facilities
   const selectMarker = useEffectEvent((facility: Facility, list: Facility[]) => {
-    if (list === facilities) setMapSelection({ list, facility })
+    if (list === facilities && visibleFacilities?.includes(facility)) {
+      setSelection({ list, facility, source: 'map' })
+    }
   })
 
   useLayoutEffect(() => {
@@ -107,6 +110,22 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     })
   }, [maps, map, facilities, visibleFacilities])
 
+  useEffect(() => {
+    if (!maps || !map || !highlightedFacility) return
+    const [longitude, latitude] = highlightedFacility.coordinate
+    const anchor = document.createElement('span')
+    anchor.className = 'pointer-events-none relative block size-0'
+    anchor.setAttribute('aria-hidden', 'true')
+    const ring = document.createElement('span')
+    ring.className = 'pointer-events-none absolute top-0 left-0 size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#167553]'
+    anchor.append(ring)
+    const highlight = new maps.CustomOverlay({
+      map, content: anchor, position: new maps.LatLng(latitude, longitude),
+      xAnchor: 0.5, yAnchor: 0.5, zIndex: 4,
+    })
+    return () => highlight.setMap(null)
+  }, [maps, map, highlightedFacility])
+
   function selectFilter(next: FacilityType | 'all') {
     if (next === filter) return
     listScrollTop.current = 0
@@ -114,14 +133,11 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     setSelection(null)
   }
 
-  function selectFacility(facility: Facility) {
-    if (!facilities) return
-    if (!selected) listScrollTop.current = body.current?.scrollTop ?? 0
-    setSelection({ list: facilities, facility })
-  }
-
   function selectFromList(facility: Facility) {
-    selectFacility(facility)
+    if (!facilities) return
+    listScrollTop.current = body.current?.scrollTop ?? 0
+    body.current?.focus({ preventScroll: true })
+    setSelection({ list: facilities, facility, source: 'list' })
     const [lng, lat] = facility.coordinate
     if (maps && map) map.setCenter(new maps.LatLng(lat, lng))
   }
@@ -145,12 +161,15 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
     </div>}
     <div ref={body} role="region" aria-label={selected ? '시설 상세' : '시설 목록'} tabIndex={0}
       className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-sm pr-2 focus-visible:outline-2 focus-visible:outline-[#426459]">
-      {selected ? <div className="flex items-start justify-between gap-3 rounded-lg bg-[#EEF2E9] p-3">
+      {selected ? <div key={selected.id} className="facility-detail-enter flex items-start justify-between gap-3 rounded-lg bg-[#EEF2E9] p-3">
         <div role="status" className="min-w-0 wrap-break-word">
           <h3 className="font-semibold">{selected.name}</h3>
           <FacilitySummary facility={selected} example={example} />
         </div>
-        <button type="button" className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-semibold" onClick={() => setSelection(null)}>
+        <button type="button" className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-semibold" onClick={() => {
+          body.current?.focus({ preventScroll: true })
+          setSelection(null)
+        }}>
           목록으로
         </button>
       </div> : <>
@@ -180,10 +199,10 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
       </>}
     </div>
     <dialog ref={dialog} aria-labelledby={dialogTitleId}
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 text-[#183B36] shadow-xl backdrop:bg-black/30 sm:inset-y-0 sm:my-auto sm:w-11/12 sm:rounded-2xl"
+      className="facility-dialog fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 text-[#183B36] shadow-xl backdrop:bg-black/30 sm:inset-y-0 sm:my-auto sm:w-11/12 sm:rounded-2xl"
       onCancel={(event) => {
         event.preventDefault()
-        setMapSelection(null)
+        setSelection(null)
       }}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -191,7 +210,7 @@ export default function FacilityDetails({ maps, map, panel }: FacilityDetailsPro
           <h2 id={dialogTitleId} className="wrap-break-word text-lg font-semibold">{mapFacility?.name ?? '시설 상세'}</h2>
         </div>
         <button type="button" className="min-h-10 shrink-0 rounded-lg bg-[#EEF2E9] px-3 text-sm font-semibold"
-          onClick={() => setMapSelection(null)}>닫기</button>
+          onClick={() => setSelection(null)}>닫기</button>
       </div>
       {mapFacility && <div className="mt-3 wrap-break-word"><FacilitySummary facility={mapFacility} example={example} /></div>}
     </dialog>
